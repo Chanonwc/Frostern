@@ -1,0 +1,19 @@
+{
+  "tickRate": 60,
+  "inputBufferSec": 0.2,
+  "comboResetSec": 3.5,
+  "critMultiplier": 1.6,
+  "backAttackMultiplier": 1.25,
+  "downAttackMultiplier": 1.3,
+  "airAttackMultiplier": 1.2,
+  "dodgeDurationSec": 0.42,
+  "dodgeIframeEndSec": 0.34,
+  "dodgeDistance": 5.4,
+  "dodgeStaminaCost": 18,
+  "sprintSpeedMultiplier": 1.75,
+  "sprintStaminaPerSec": 18,
+  "staminaRegenPerSec": 26,
+  "spRegenPerSec": 14,
+  "ccImmunitySec": 2.0,
+  "getupDurationSec": 0.5
+}

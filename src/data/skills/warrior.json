@@ -1,0 +1,376 @@
+[
+  {
+    "id": "warrior_slash_1",
+    "name": "Slash I",
+    "stance": "main",
+    "input": { "keys": ["LMB"], "hold": [], "context": "ground" },
+    "chainFrom": [],
+    "cost": { "sp": 0, "stamina": 0 },
+    "cooldown": 0,
+    "duration": 0.46,
+    "cancelWindow": [0.18, 0.46],
+    "cancelInto": ["any"],
+    "dodgeCancel": true,
+    "protection": [],
+    "rootMotion": { "forward": 0.9, "from": 0.04, "to": 0.16 },
+    "hits": [
+      {
+        "at": 0.13,
+        "shape": { "type": "arc", "radius": 3.3, "angleDeg": 130 },
+        "damagePct": 120,
+        "hitCount": 1,
+        "maxTargets": 8,
+        "cc": null,
+        "hitstop": 0.035,
+        "knockback": 0.4
+      }
+    ],
+    "pose": "swing_right",
+    "color": "#38bdf8"
+  },
+  {
+    "id": "warrior_slash_2",
+    "name": "Slash II",
+    "stance": "main",
+    "input": { "keys": ["LMB"], "hold": [], "context": "ground" },
+    "chainFrom": [{ "skill": "warrior_slash_1", "window": [0.16, 0.46] }],
+    "cost": { "sp": 0, "stamina": 0 },
+    "cooldown": 0,
+    "duration": 0.48,
+    "cancelWindow": [0.18, 0.48],
+    "cancelInto": ["any"],
+    "dodgeCancel": true,
+    "protection": [],
+    "rootMotion": { "forward": 1.1, "from": 0.04, "to": 0.18 },
+    "hits": [
+      {
+        "at": 0.14,
+        "shape": { "type": "arc", "radius": 3.5, "angleDeg": 145 },
+        "damagePct": 135,
+        "hitCount": 2,
+        "maxTargets": 10,
+        "cc": null,
+        "hitstop": 0.04,
+        "knockback": 0.5
+      }
+    ],
+    "pose": "swing_left",
+    "color": "#38bdf8"
+  },
+  {
+    "id": "warrior_slash_3",
+    "name": "Heavy Cleave",
+    "stance": "main",
+    "input": { "keys": ["LMB"], "hold": [], "context": "ground" },
+    "chainFrom": [{ "skill": "warrior_slash_2", "window": [0.16, 0.48] }],
+    "cost": { "sp": 0, "stamina": 0 },
+    "cooldown": 0,
+    "duration": 0.58,
+    "cancelWindow": [0.28, 0.58],
+    "cancelInto": ["any"],
+    "dodgeCancel": true,
+    "protection": [{ "type": "forwardGuard", "from": 0.0, "to": 0.32 }],
+    "rootMotion": { "forward": 1.8, "from": 0.06, "to": 0.22 },
+    "hits": [
+      {
+        "at": 0.2,
+        "shape": { "type": "arc", "radius": 4.0, "angleDeg": 165 },
+        "damagePct": 195,
+        "hitCount": 2,
+        "maxTargets": 12,
+        "cc": { "type": "knockback", "duration": 0.5 },
+        "hitstop": 0.06,
+        "knockback": 2.4
+      }
+    ],
+    "pose": "overhead",
+    "color": "#60a5fa"
+  },
+  {
+    "id": "warrior_shield_bash",
+    "name": "Shield Bash",
+    "stance": "main",
+    "input": { "keys": ["RMB"], "hold": [], "context": "ground" },
+    "altInput": { "keys": ["KeyF"], "hold": [] },
+    "chainFrom": [{ "skill": "warrior_slash_*", "window": [0.16, 0.55] }],
+    "cost": { "sp": 15, "stamina": 0 },
+    "cooldown": 3.5,
+    "duration": 0.52,
+    "cancelWindow": [0.24, 0.52],
+    "cancelInto": ["any"],
+    "dodgeCancel": true,
+    "protection": [{ "type": "forwardGuard", "from": 0.0, "to": 0.4 }],
+    "rootMotion": { "forward": 2.4, "from": 0.04, "to": 0.18 },
+    "hits": [
+      {
+        "at": 0.16,
+        "shape": { "type": "arc", "radius": 3.2, "angleDeg": 110 },
+        "damagePct": 180,
+        "hitCount": 2,
+        "maxTargets": 8,
+        "cc": { "type": "stun", "duration": 1.6 },
+        "hitstop": 0.06,
+        "knockback": 1.0
+      }
+    ],
+    "pose": "bash",
+    "color": "#fbbf24"
+  },
+  {
+    "id": "warrior_charging_slash",
+    "name": "Charging Slash",
+    "stance": "main",
+    "input": { "keys": ["RMB"], "hold": ["Shift"], "context": "ground" },
+    "chainFrom": [{ "skill": "warrior_*", "window": [0.16, 0.55] }],
+    "cost": { "sp": 30, "stamina": 10 },
+    "cooldown": 5.0,
+    "duration": 0.72,
+    "cancelWindow": [0.42, 0.72],
+    "cancelInto": ["any"],
+    "dodgeCancel": true,
+    "protection": [{ "type": "superArmor", "from": 0.0, "to": 0.58 }],
+    "rootMotion": { "forward": 6.8, "from": 0.06, "to": 0.3 },
+    "hits": [
+      {
+        "at": 0.14,
+        "shape": { "type": "line", "length": 7.2, "width": 2.8 },
+        "damagePct": 160,
+        "hitCount": 3,
+        "maxTargets": 14,
+        "cc": { "type": "knockdown", "duration": 1.8 },
+        "hitstop": 0.075,
+        "knockback": 1.8
+      }
+    ],
+    "pose": "lunge",
+    "color": "#f97316"
+  },
+  {
+    "id": "warrior_spinning_slash",
+    "name": "Spinning Slash",
+    "stance": "main",
+    "input": { "keys": ["LMB"], "hold": ["Shift"], "context": "ground" },
+    "altInput": { "keys": ["KeyQ"], "hold": [] },
+    "chainFrom": [{ "skill": "warrior_*", "window": [0.18, 0.6] }],
+    "cost": { "sp": 35, "stamina": 0 },
+    "cooldown": 5.5,
+    "duration": 0.76,
+    "cancelWindow": [0.46, 0.76],
+    "cancelInto": ["any"],
+    "dodgeCancel": true,
+    "protection": [{ "type": "superArmor", "from": 0.0, "to": 0.6 }],
+    "rootMotion": { "forward": 1.2, "from": 0.08, "to": 0.35 },
+    "hits": [
+      {
+        "at": 0.18,
+        "shape": { "type": "circle", "radius": 4.8 },
+        "damagePct": 135,
+        "hitCount": 2,
+        "maxTargets": 16,
+        "cc": null,
+        "hitstop": 0.04,
+        "knockback": 0.4
+      },
+      {
+        "at": 0.38,
+        "shape": { "type": "circle", "radius": 5.2 },
+        "damagePct": 155,
+        "hitCount": 3,
+        "maxTargets": 16,
+        "cc": { "type": "knockback", "duration": 0.5 },
+        "hitstop": 0.065,
+        "knockback": 2.0
+      }
+    ],
+    "pose": "spin",
+    "color": "#22d3ee"
+  },
+  {
+    "id": "warrior_ground_slam",
+    "name": "Ground Smash",
+    "stance": "main",
+    "input": { "keys": ["KeyE"], "hold": [], "context": "ground" },
+    "altInput": { "keys": ["RMB"], "hold": ["KeyS"] },
+    "chainFrom": [{ "skill": "warrior_*", "window": [0.18, 0.6] }],
+    "cost": { "sp": 40, "stamina": 0 },
+    "cooldown": 7.5,
+    "duration": 0.82,
+    "cancelWindow": [0.5, 0.82],
+    "cancelInto": ["any"],
+    "dodgeCancel": true,
+    "protection": [{ "type": "superArmor", "from": 0.05, "to": 0.65 }],
+    "rootMotion": { "forward": 1.5, "from": 0.05, "to": 0.28 },
+    "hits": [
+      {
+        "at": 0.32,
+        "shape": { "type": "circle", "radius": 5.8 },
+        "damagePct": 185,
+        "hitCount": 3,
+        "maxTargets": 18,
+        "cc": { "type": "float", "duration": 1.5 },
+        "hitstop": 0.08,
+        "knockback": 1.2
+      }
+    ],
+    "pose": "slam",
+    "color": "#a855f7"
+  },
+  {
+    "id": "gs_cleave_1",
+    "name": "GS Cleave I",
+    "stance": "secondary",
+    "input": { "keys": ["LMB"], "hold": [], "context": "ground" },
+    "chainFrom": [],
+    "cost": { "sp": 0, "stamina": 0 },
+    "cooldown": 0,
+    "duration": 0.56,
+    "cancelWindow": [0.24, 0.56],
+    "cancelInto": ["any"],
+    "dodgeCancel": true,
+    "protection": [{ "type": "forwardGuard", "from": 0.0, "to": 0.35 }],
+    "rootMotion": { "forward": 1.3, "from": 0.06, "to": 0.22 },
+    "hits": [
+      {
+        "at": 0.2,
+        "shape": { "type": "arc", "radius": 4.4, "angleDeg": 165 },
+        "damagePct": 170,
+        "hitCount": 2,
+        "maxTargets": 12,
+        "cc": null,
+        "hitstop": 0.05,
+        "knockback": 0.8
+      }
+    ],
+    "pose": "swing_right",
+    "color": "#f43f5e"
+  },
+  {
+    "id": "gs_cleave_2",
+    "name": "GS Cleave II",
+    "stance": "secondary",
+    "input": { "keys": ["LMB"], "hold": [], "context": "ground" },
+    "chainFrom": [{ "skill": "gs_cleave_1", "window": [0.2, 0.56] }],
+    "cost": { "sp": 0, "stamina": 0 },
+    "cooldown": 0,
+    "duration": 0.62,
+    "cancelWindow": [0.28, 0.62],
+    "cancelInto": ["any"],
+    "dodgeCancel": true,
+    "protection": [{ "type": "superArmor", "from": 0.0, "to": 0.45 }],
+    "rootMotion": { "forward": 1.6, "from": 0.08, "to": 0.26 },
+    "hits": [
+      {
+        "at": 0.24,
+        "shape": { "type": "arc", "radius": 4.8, "angleDeg": 180 },
+        "damagePct": 210,
+        "hitCount": 2,
+        "maxTargets": 14,
+        "cc": { "type": "knockback", "duration": 0.6 },
+        "hitstop": 0.065,
+        "knockback": 2.4
+      }
+    ],
+    "pose": "swing_left",
+    "color": "#f43f5e"
+  },
+  {
+    "id": "gs_reckless_blow",
+    "name": "Reckless Blow",
+    "stance": "secondary",
+    "input": { "keys": ["RMB"], "hold": [], "context": "ground" },
+    "altInput": { "keys": ["KeyF"], "hold": [] },
+    "chainFrom": [{ "skill": "gs_*", "window": [0.2, 0.6] }],
+    "cost": { "sp": 25, "stamina": 0 },
+    "cooldown": 5.0,
+    "duration": 0.7,
+    "cancelWindow": [0.4, 0.7],
+    "cancelInto": ["any"],
+    "dodgeCancel": true,
+    "protection": [{ "type": "forwardGuard", "from": 0.0, "to": 0.5 }],
+    "rootMotion": { "forward": 2.2, "from": 0.06, "to": 0.28 },
+    "hits": [
+      {
+        "at": 0.28,
+        "shape": { "type": "line", "length": 6.2, "width": 3.2 },
+        "damagePct": 240,
+        "hitCount": 3,
+        "maxTargets": 14,
+        "cc": { "type": "knockdown", "duration": 1.8 },
+        "hitstop": 0.085,
+        "knockback": 2.8
+      }
+    ],
+    "pose": "overhead",
+    "color": "#fb7185"
+  },
+  {
+    "id": "gs_grave_digging",
+    "name": "Grave Digging",
+    "stance": "secondary",
+    "input": { "keys": ["LMB"], "hold": ["Shift"], "context": "ground" },
+    "altInput": { "keys": ["KeyQ"], "hold": [] },
+    "chainFrom": [{ "skill": "gs_*", "window": [0.2, 0.6] }],
+    "cost": { "sp": 40, "stamina": 0 },
+    "cooldown": 6.5,
+    "duration": 0.85,
+    "cancelWindow": [0.54, 0.85],
+    "cancelInto": ["any"],
+    "dodgeCancel": true,
+    "protection": [{ "type": "superArmor", "from": 0.0, "to": 0.72 }],
+    "rootMotion": { "forward": 1.0, "from": 0.05, "to": 0.2 },
+    "hits": [
+      {
+        "at": 0.22,
+        "shape": { "type": "circle", "radius": 6.0 },
+        "damagePct": 165,
+        "hitCount": 3,
+        "maxTargets": 20,
+        "cc": { "type": "knockdown", "duration": 2.0 },
+        "hitstop": 0.05,
+        "knockback": 0.8
+      },
+      {
+        "at": 0.44,
+        "shape": { "type": "circle", "radius": 6.4 },
+        "damagePct": 185,
+        "hitCount": 3,
+        "maxTargets": 20,
+        "cc": null,
+        "hitstop": 0.08,
+        "knockback": 1.8
+      }
+    ],
+    "pose": "slam",
+    "color": "#ef4444"
+  },
+  {
+    "id": "gs_slashing_dead",
+    "name": "Slashing the Dead",
+    "stance": "secondary",
+    "input": { "keys": ["RMB"], "hold": ["Shift"], "context": "ground" },
+    "altInput": { "keys": ["KeyE"], "hold": [] },
+    "chainFrom": [{ "skill": "gs_*", "window": [0.2, 0.6] }],
+    "cost": { "sp": 45, "stamina": 12 },
+    "cooldown": 8.0,
+    "duration": 0.9,
+    "cancelWindow": [0.58, 0.9],
+    "cancelInto": ["any"],
+    "dodgeCancel": true,
+    "protection": [{ "type": "superArmor", "from": 0.0, "to": 0.78 }],
+    "rootMotion": { "forward": 7.6, "from": 0.08, "to": 0.36 },
+    "hits": [
+      {
+        "at": 0.38,
+        "shape": { "type": "circle", "radius": 5.8 },
+        "damagePct": 225,
+        "hitCount": 4,
+        "maxTargets": 20,
+        "cc": { "type": "float", "duration": 1.6 },
+        "hitstop": 0.09,
+        "knockback": 2.2
+      }
+    ],
+    "pose": "lunge",
+    "color": "#f59e0b"
+  }
+]
