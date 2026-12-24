@@ -7,6 +7,8 @@
 
 ## Gameplay
 - คลาสแรก: Warrior (Main: ดาบ+โล่ / Secondary: ดาบใหญ่ สลับด้วยปุ่ม `C`)
+- โมเดลตัวละครหลัก: เพศหญิง (จะปั้นใน Blender เป็น `.glb` ทีหลัง ช่วงนี้ใช้ capsule placeholder ก่อน)
+- ระบบเก็บของ: **Auto-loot** (ของดรอปเข้าตัวอัตโนมัติ ไม่ต้องกด `R`)
 - มุมกล้อง: Third-person หลังไหล่ (Pointer Lock + `Ctrl` สลับ cursor)
 - Single-player ก่อน
 - เพิ่มจากคลิปตัวอย่าง: Combo Counter + ยอดดาเมจรวม, หลอด HP/เลเวลเหนือหัวมอน, สลับสแตนซ์ (`C`)
