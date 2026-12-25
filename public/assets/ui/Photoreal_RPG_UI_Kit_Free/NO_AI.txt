@@ -1,0 +1,3 @@
+No generative AI was used to make these images.
+Frames, windows, buttons, slots and cursors: own Python code builds a height relief for every part (hammered iron, cord, leaves, crystals, chains), which is path traced in Blender 4.2 / Cycles.
+Materials: procedural (no photo textures). Liquids, glass, bar fills and the cooldown sweep: own numpy code.

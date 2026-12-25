@@ -99,17 +99,7 @@ export function Modals({
 
   const shopItems = data.items.filter((i) => i.buyPrice > 0);
 
-  const btnStyle = (accent = '#334155') => ({
-    pointerEvents: 'auto' as const,
-    cursor: 'pointer',
-    background: accent,
-    color: '#f8fafc',
-    border: '1px solid rgba(186,230,253,0.35)',
-    borderRadius: '4px',
-    padding: '5px 10px',
-    fontSize: '12px',
-    fontWeight: 700,
-  });
+  const btnClass = 'rpg-btn';
 
   return (
     <div
@@ -125,38 +115,37 @@ export function Modals({
       }}
     >
       <div
-        class="frost-panel"
+        class="rpg-window"
         style={{
-          width: '740px',
-          maxWidth: '94vw',
-          maxHeight: '84vh',
+          width: '780px',
+          maxWidth: '95vw',
+          maxHeight: '86vh',
           display: 'flex',
           flexDirection: 'column',
-          padding: '14px 16px',
           gap: '10px',
           overflow: 'hidden',
         }}
       >
         {/* Header tabs */}
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid rgba(186,230,253,0.2)', paddingBottom: '8px' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid rgba(205,169,98,0.35)', paddingBottom: '8px', flexWrap: 'wrap', gap: '6px' }}>
           <div style={{ display: 'flex', gap: '6px' }}>
-            <button style={btnStyle(active === 'inventory' ? '#0284c7' : '#1e293b')} onClick={() => actions.setModal('inventory')}>
+            <button class={btnClass} style={{ opacity: active === 'inventory' ? 1 : 0.72 }} onClick={() => actions.setModal('inventory')}>
               กระเป๋า & เกียร์ [I]
             </button>
-            <button style={btnStyle(active === 'shop' ? '#b45309' : '#1e293b')} onClick={() => actions.setModal('shop')}>
+            <button class={btnClass} style={{ opacity: active === 'shop' ? 1 : 0.72 }} onClick={() => actions.setModal('shop')}>
               ร้านค้าเมือง [B]
             </button>
-            <button style={btnStyle(active === 'enhance' ? '#7c3aed' : '#1e293b')} onClick={() => actions.setModal('enhance')}>
+            <button class={btnClass} style={{ opacity: active === 'enhance' ? 1 : 0.72 }} onClick={() => actions.setModal('enhance')}>
               ตีบวก & ซ่อม [N]
             </button>
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <span style={{ fontSize: '13px', fontWeight: 800, color: '#e5c784' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+            <span class="rpg-title" style={{ fontSize: '13px', fontWeight: 800, color: '#e5c47a' }}>
               {inv.silver.toLocaleString()} Silver
             </span>
-            <button style={btnStyle('#0f766e')} onClick={actions.saveNow}>Save</button>
-            <button style={btnStyle('#7f1d1d')} onClick={actions.resetSave}>Reset</button>
-            <button style={btnStyle('#334155')} onClick={actions.close}>✕</button>
+            <button class={btnClass} onClick={actions.saveNow}>Save</button>
+            <button class={btnClass} onClick={actions.resetSave}>Reset</button>
+            <button class={btnClass} onClick={actions.close}>✕</button>
           </div>
         </div>
 
@@ -192,7 +181,7 @@ export function Modals({
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                       <span style={{ color: '#94a3b8', textTransform: 'uppercase', fontSize: '10px' }}>{slot}</span>
                       {eq && (
-                        <button style={{ ...btnStyle('#334155'), padding: '2px 6px', fontSize: '10px' }} onClick={() => actions.unequip(slot)}>
+                        <button class={btnClass} style={{ height: '24px', lineHeight: '22px', fontSize: '10px' }} onClick={() => actions.unequip(slot)}>
                           ถอด
                         </button>
                       )}
@@ -251,12 +240,12 @@ export function Modals({
                     </div>
                     <div style={{ display: 'flex', gap: '4px' }}>
                       {def.category === 'gear' && (
-                        <button style={btnStyle('#0284c7')} onClick={() => actions.equip(it.uid)}>ใส่</button>
+                        <button class={btnClass} onClick={() => actions.equip(it.uid)}>ใส่</button>
                       )}
                       {def.category === 'consumable' && (
-                        <button style={btnStyle('#15803d')} onClick={actions.usePotion}>ใช้</button>
+                        <button class={btnClass} onClick={actions.usePotion}>ใช้</button>
                       )}
-                      <button style={btnStyle('#475569')} onClick={() => actions.sellItem(it.uid)}>ขาย</button>
+                      <button class={btnClass} onClick={() => actions.sellItem(it.uid)}>ขาย</button>
                     </div>
                   </div>
                 );
@@ -273,7 +262,7 @@ export function Modals({
                 <div style={{ fontWeight: 800, fontSize: '13px', color: '#fde68a' }}>ขายของขยะทั้งหมด (Trash Loot)</div>
                 <div style={{ fontSize: '11px', color: '#cbd5e1' }}>มูลค่าในกระเป๋าตอนนี้: <b>{trashValue.toLocaleString()} Silver</b></div>
               </div>
-              <button style={btnStyle(trashValue > 0 ? '#b45309' : '#334155')} onClick={actions.sellAllTrash} disabled={trashValue <= 0}>
+              <button class={btnClass} onClick={actions.sellAllTrash} disabled={trashValue <= 0}>
                 ขายทั้งหมด (+{trashValue.toLocaleString()})
               </button>
             </div>
@@ -299,9 +288,9 @@ export function Modals({
                   </div>
                 </div>
                 <div style={{ display: 'flex', gap: '5px' }}>
-                  <button style={btnStyle('#0369a1')} onClick={() => actions.buyItem(def.id, 1)}>ซื้อ ×1</button>
+                  <button class={btnClass} onClick={() => actions.buyItem(def.id, 1)}>ซื้อ ×1</button>
                   {def.stackable && (
-                    <button style={btnStyle('#0f766e')} onClick={() => actions.buyItem(def.id, 5)}>×5</button>
+                    <button class={btnClass} onClick={() => actions.buyItem(def.id, 5)}>×5</button>
                   )}
                 </div>
               </div>
@@ -318,11 +307,14 @@ export function Modals({
               {allGear.map((g) => (
                 <button
                   key={g.item.uid}
+                  class={btnClass}
                   style={{
-                    ...btnStyle(activeGear?.uid === g.item.uid ? '#5b21b6' : '#1e293b'),
-                    textAlign: 'left',
-                    fontWeight: 600,
-                    fontSize: '11px',
+                    height: 'auto',
+                    lineHeight: '1.3',
+                    padding: '6px 4px',
+                    flexDirection: 'column',
+                    alignItems: 'flex-start',
+                    opacity: activeGear?.uid === g.item.uid ? 1 : 0.72,
                   }}
                   onClick={() => actions.selectEnhanceUid(g.item.uid)}
                 >
@@ -375,14 +367,16 @@ export function Modals({
 
                   <div style={{ display: 'flex', gap: '8px' }}>
                     <button
-                      style={{ ...btnStyle('#7c3aed'), flex: 1, padding: '10px', fontSize: '14px' }}
+                      class={btnClass}
+                      style={{ flex: 1, height: '40px', fontSize: '14px' }}
                       onClick={() => actions.enhance(activeGear.uid)}
                       disabled={!nextTier}
                     >
                       ตีบวก → {nextTier ? nextTier.label : 'MAX'}
                     </button>
                     <button
-                      style={{ ...btnStyle(repairCost > 0 ? '#0369a1' : '#334155'), padding: '10px 14px' }}
+                      class={btnClass}
+                      style={{ height: '40px' }}
                       onClick={() => actions.repair(activeGear.uid)}
                       disabled={repairCost <= 0}
                     >

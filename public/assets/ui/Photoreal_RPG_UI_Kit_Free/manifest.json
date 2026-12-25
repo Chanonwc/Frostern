@@ -1,0 +1,390 @@
+{
+ "name": "Photoreal RPG UI Kit (free sample)",
+ "version": "1.0",
+ "author": "GegX",
+ "generative_ai": false,
+ "sizes": {
+  "1x": "for 1080p",
+  "2x": "for 4K"
+ },
+ "note": "{size} in file names is 1x or 2x. Coordinates are pixels in that size, origin top left.",
+ "themes": {
+  "dark_iron_gold": {
+   "title": "Dark Iron and Gold",
+   "parts": {
+    "orb_frame": {
+     "file": "dark_iron_gold/{size}/orbs/orb_frame.png",
+     "group": "orbs",
+     "size_1x": [
+      330,
+      330
+     ],
+     "size_2x": [
+      660,
+      660
+     ],
+     "circle_cx_cy_r": {
+      "1x": [
+       165.0,
+       165.0,
+       102.5
+      ],
+      "2x": [
+       330.0,
+       330.0,
+       205.0
+      ]
+     }
+    },
+    "orb_back": {
+     "file": "dark_iron_gold/{size}/orbs/orb_back.png",
+     "group": "orbs",
+     "size_1x": [
+      330,
+      330
+     ],
+     "size_2x": [
+      660,
+      660
+     ],
+     "circle_cx_cy_r": {
+      "1x": [
+       165.0,
+       165.0,
+       102.5
+      ],
+      "2x": [
+       330.0,
+       330.0,
+       205.0
+      ]
+     }
+    },
+    "window": {
+     "file": "dark_iron_gold/{size}/windows/window.png",
+     "group": "windows",
+     "size_1x": [
+      296,
+      296
+     ],
+     "size_2x": [
+      592,
+      592
+     ],
+     "nine_slice": {
+      "margins_left_top_right_bottom": {
+       "1x": [
+        84,
+        84,
+        84,
+        84
+       ],
+       "2x": [
+        168,
+        168,
+        168,
+        168
+       ]
+      },
+      "axis": "xy",
+      "fill": "tile fit",
+      "tile_px": {
+       "1x": 128,
+       "2x": 256
+      }
+     },
+     "content_x0_y0_x1_y1": {
+      "1x": [
+       28.5,
+       28.5,
+       267.5,
+       267.5
+      ],
+      "2x": [
+       57.0,
+       57.0,
+       535.0,
+       535.0
+      ]
+     }
+    },
+    "button_normal": {
+     "file": "dark_iron_gold/{size}/buttons/button_normal.png",
+     "group": "buttons",
+     "size_1x": [
+      184,
+      40
+     ],
+     "size_2x": [
+      368,
+      80
+     ],
+     "nine_slice": {
+      "margins_left_top_right_bottom": {
+       "1x": [
+        28,
+        0,
+        28,
+        0
+       ],
+       "2x": [
+        56,
+        0,
+        56,
+        0
+       ]
+      },
+      "axis": "x",
+      "fill": "tile fit or stretch",
+      "tile_px": {
+       "1x": 128,
+       "2x": 256
+      }
+     },
+     "content_x0_y0_x1_y1": {
+      "1x": [
+       20.0,
+       10.0,
+       164.0,
+       30.0
+      ],
+      "2x": [
+       40.0,
+       20.0,
+       328.0,
+       60.0
+      ]
+     },
+     "state_set": "button"
+    },
+    "button_hover": {
+     "file": "dark_iron_gold/{size}/buttons/button_hover.png",
+     "group": "buttons",
+     "size_1x": [
+      184,
+      40
+     ],
+     "size_2x": [
+      368,
+      80
+     ],
+     "nine_slice": {
+      "margins_left_top_right_bottom": {
+       "1x": [
+        28,
+        0,
+        28,
+        0
+       ],
+       "2x": [
+        56,
+        0,
+        56,
+        0
+       ]
+      },
+      "axis": "x",
+      "fill": "tile fit or stretch",
+      "tile_px": {
+       "1x": 128,
+       "2x": 256
+      }
+     },
+     "content_x0_y0_x1_y1": {
+      "1x": [
+       20.0,
+       10.0,
+       164.0,
+       30.0
+      ],
+      "2x": [
+       40.0,
+       20.0,
+       328.0,
+       60.0
+      ]
+     },
+     "state_set": "button"
+    },
+    "button_pressed": {
+     "file": "dark_iron_gold/{size}/buttons/button_pressed.png",
+     "group": "buttons",
+     "size_1x": [
+      184,
+      40
+     ],
+     "size_2x": [
+      368,
+      80
+     ],
+     "nine_slice": {
+      "margins_left_top_right_bottom": {
+       "1x": [
+        28,
+        0,
+        28,
+        0
+       ],
+       "2x": [
+        56,
+        0,
+        56,
+        0
+       ]
+      },
+      "axis": "x",
+      "fill": "tile fit or stretch",
+      "tile_px": {
+       "1x": 128,
+       "2x": 256
+      }
+     },
+     "content_x0_y0_x1_y1": {
+      "1x": [
+       20.0,
+       10.0,
+       164.0,
+       30.0
+      ],
+      "2x": [
+       40.0,
+       20.0,
+       328.0,
+       60.0
+      ]
+     },
+     "state_set": "button"
+    },
+    "button_disabled": {
+     "file": "dark_iron_gold/{size}/buttons/button_disabled.png",
+     "group": "buttons",
+     "size_1x": [
+      184,
+      40
+     ],
+     "size_2x": [
+      368,
+      80
+     ],
+     "nine_slice": {
+      "margins_left_top_right_bottom": {
+       "1x": [
+        28,
+        0,
+        28,
+        0
+       ],
+       "2x": [
+        56,
+        0,
+        56,
+        0
+       ]
+      },
+      "axis": "x",
+      "fill": "tile fit or stretch",
+      "tile_px": {
+       "1x": 128,
+       "2x": 256
+      }
+     },
+     "content_x0_y0_x1_y1": {
+      "1x": [
+       20.0,
+       10.0,
+       164.0,
+       30.0
+      ],
+      "2x": [
+       40.0,
+       20.0,
+       328.0,
+       60.0
+      ]
+     },
+     "state_set": "button"
+    }
+   }
+  }
+ },
+ "shared": {
+  "liquid": {
+   "red": {
+    "sheet": "shared/liquid/{size}/liquid_red.png",
+    "surface": "shared/liquid/{size}/surface_red.png",
+    "suggested_use": "health"
+   }
+  },
+  "liquid_sheet": {
+   "columns": 8,
+   "rows": 8,
+   "frames": 64,
+   "suggested_fps": 16,
+   "loop": true,
+   "frame_px": {
+    "1x": 210,
+    "2x": 420
+   },
+   "orb_circle_cx_cy_r": {
+    "1x": [
+     105,
+     105,
+     102.5
+    ],
+    "2x": [
+     210,
+     210,
+     205
+    ]
+   },
+   "offset_inside_orb_frame": {
+    "1x": [
+     60,
+     60
+    ],
+    "2x": [
+     120,
+     120
+    ]
+   }
+  },
+  "glass": "shared/liquid/{size}/glass.png",
+  "orb_mask": "shared/liquid/{size}/orb_mask.png",
+  "orb_fill_height": {
+   "file": "shared/liquid/{size}/orb_fill_height.png",
+   "how": "grey value 0..255 = height from bottom to top; show a liquid pixel when its grey value / 255 is below the fill level"
+  },
+  "orb_layer_order_bottom_to_top": [
+   "orb_back",
+   "liquid (cut at the fill level)",
+   "surface (scaled to the chord width, centred on the fill level)",
+   "glass",
+   "orb_frame"
+  ],
+  "orb_surface": {
+   "chord_half_width": "sqrt(1 - (1 - 2 * fill)^2) * radius",
+   "half_height": "0.085 * chord_half_width"
+  },
+  "bar_fills": {
+   "red": "shared/bar_fills/{size}/fill_red.png"
+  },
+  "bar_fill": {
+   "tile_width_px": {
+    "1x": 512,
+    "2x": 1024
+   },
+   "height_px": {
+    "1x": 64,
+    "2x": 128
+   },
+   "how": "scale to the channel height, tile and scroll along x, clip at the value, stretch fill_gloss.png over it, bar frame on top"
+  },
+  "cooldown": {
+   "file": "shared/cooldown/{size}/cooldown_sweep.png",
+   "columns": 8,
+   "rows": 4,
+   "frames": 32,
+   "how": "same size as a slot, frame 0 = just used, last frame = almost ready"
+  }
+ }
+}

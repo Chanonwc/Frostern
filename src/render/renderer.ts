@@ -7,6 +7,7 @@ import { SimWorld, TOWN_NPCS } from '../sim/world';
 import { loadMixamoCharacter, type MixamoRigController } from './mixamoCharacter';
 import { createMobRig, type MobRigController } from './mobRig';
 import { loadNormalizedGlb, SWORD_MODEL_URL, type PlayerModelKey } from './modelLoader';
+import { buildWinterWorld, type WinterWorldController } from './winterWorld';
 
 interface EntityView {
   group: THREE.Group;
@@ -68,6 +69,7 @@ export class GameRenderer {
   public floatingNumbers: FloatingNumber[] = [];
   private nextFloatId = 1;
   private shakeIntensity = 0;
+  private winterWorld: WinterWorldController | null = null;
 
   private tmpVec = new THREE.Vector3();
 
@@ -80,86 +82,34 @@ export class GameRenderer {
     container.appendChild(this.renderer.domElement);
 
     this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color('#18202c');
-    this.scene.fog = new THREE.Fog('#18202c', 55, 145);
+    this.camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 260);
 
-    this.camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 220);
-
-    // Lighting (static, clean)
-    const hemi = new THREE.HemisphereLight('#cbd5e1', '#1e293b', 0.9);
+    // Cold winter alpine lighting
+    const hemi = new THREE.HemisphereLight('#dce9f7', '#3b4a5e', 1.05);
     this.scene.add(hemi);
 
-    const dir = new THREE.DirectionalLight('#ffffff', 1.2);
-    dir.position.set(28, 45, 22);
+    const dir = new THREE.DirectionalLight('#fff5e6', 1.35);
+    dir.position.set(32, 48, 26);
     dir.castShadow = true;
     dir.shadow.mapSize.set(1024, 1024);
-    dir.shadow.camera.left = -45;
-    dir.shadow.camera.right = 45;
-    dir.shadow.camera.top = 45;
-    dir.shadow.camera.bottom = -45;
+    dir.shadow.camera.left = -48;
+    dir.shadow.camera.right = 48;
+    dir.shadow.camera.top = 48;
+    dir.shadow.camera.bottom = -48;
     this.scene.add(dir);
 
-    this.buildTerrain();
+    this.winterWorld = buildWinterWorld(this.scene);
+    this.buildTownMarkers();
     window.addEventListener('resize', this.onResize);
   }
 
-  private buildTerrain(): void {
-    const size = 240;
-    const segs = 96;
-    const geo = new THREE.PlaneGeometry(size, size, segs, segs);
-    geo.rotateX(-Math.PI / 2);
-    const pos = geo.attributes.position;
-    for (let i = 0; i < pos.count; i++) {
-      const x = pos.getX(i);
-      const z = pos.getZ(i);
-      pos.setY(i, getTerrainHeight(x, z));
-    }
-    geo.computeVertexNormals();
-
-    // Procedural grid texture on canvas for spatial clarity
-    const canvas = document.createElement('canvas');
-    canvas.width = 256;
-    canvas.height = 256;
-    const ctx = canvas.getContext('2d')!;
-    ctx.fillStyle = '#243040';
-    ctx.fillRect(0, 0, 256, 256);
-    ctx.strokeStyle = '#334155';
-    ctx.lineWidth = 3;
-    ctx.strokeRect(0, 0, 256, 256);
-    ctx.strokeStyle = '#2b384a';
-    ctx.lineWidth = 1;
-    for (let i = 64; i < 256; i += 64) {
-      ctx.beginPath();
-      ctx.moveTo(i, 0);
-      ctx.lineTo(i, 256);
-      ctx.moveTo(0, i);
-      ctx.lineTo(256, i);
-      ctx.stroke();
-    }
-    const tex = new THREE.CanvasTexture(canvas);
-    tex.wrapS = THREE.RepeatWrapping;
-    tex.wrapT = THREE.RepeatWrapping;
-    tex.repeat.set(60, 60);
-
-    const mat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.92, metalness: 0.05 });
-    const mesh = new THREE.Mesh(geo, mat);
-    mesh.receiveShadow = true;
-    this.scene.add(mesh);
-
-    // Arena ring marker around spawn/dummy
-    const ringGeo = new THREE.RingGeometry(11.8, 12.1, 48);
-    ringGeo.rotateX(-Math.PI / 2);
-    const ringMat = new THREE.MeshBasicMaterial({ color: '#475569', side: THREE.DoubleSide });
-    const ring = new THREE.Mesh(ringGeo, ringMat);
-    ring.position.y = 0.04;
-    this.scene.add(ring);
-
+  private buildTownMarkers(): void {
     // Town NPC placeholder pillars (Merchant & Blacksmith)
     for (const npc of TOWN_NPCS) {
       const y = getTerrainHeight(npc.x, npc.z);
       const pillar = new THREE.Mesh(
         new THREE.CylinderGeometry(0.45, 0.55, 2.2, 10),
-        new THREE.MeshStandardMaterial({ color: npc.color, roughness: 0.45, metalness: 0.2 }),
+        new THREE.MeshStandardMaterial({ color: npc.color, roughness: 0.45, metalness: 0.3 }),
       );
       pillar.position.set(npc.x, y + 1.1, npc.z);
       pillar.castShadow = true;
@@ -581,6 +531,9 @@ export class GameRenderer {
 
     this.camera.position.set(cx, cy, cz);
     this.camera.lookAt(px, py + 1.45, pz);
+
+    // Update falling snow particles
+    this.winterWorld?.update(dtReal, { x: px, y: py, z: pz });
 
     this.renderer.render(this.scene, this.camera);
 

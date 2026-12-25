@@ -3,8 +3,8 @@ import type { FloatingNumber, ScreenMobBar } from '../render/renderer';
 
 export interface MinimapBlip {
   id: number;
-  dx: number; // world X offset from player
-  dz: number; // world Z offset from player
+  dx: number;
+  dz: number;
   tier: 'normal' | 'elite' | 'dummy';
 }
 
@@ -55,44 +55,55 @@ export interface HudSnapshot {
   floatingNumbers: FloatingNumber[];
 }
 
-function SkillIcon({ id, color }: { id: string; color: string }) {
-  // Crisp frost-forged inline SVG icon per skill
-  if (id.includes('shield')) {
-    return (
-      <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
-        <path d="M12 3L4 6.5V12.5C4 17 7.4 20.5 12 22C16.6 20.5 20 17 20 12.5V6.5L12 3Z" stroke={color} strokeWidth="1.8" fill="rgba(251,191,36,0.16)" />
-        <path d="M12 7V16M8.5 11.5H15.5" stroke="#fef08a" strokeWidth="1.6" />
-      </svg>
-    );
-  }
-  if (id.includes('spinning') || id.includes('grave')) {
-    return (
-      <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
-        <circle cx="12" cy="12" r="7.5" stroke={color} strokeWidth="1.8" strokeDasharray="4 2" />
-        <path d="M7 17L17 7M14 7H17V10" stroke="#e0f2fe" strokeWidth="1.8" strokeLinecap="round" />
-      </svg>
-    );
-  }
-  if (id.includes('charging') || id.includes('slashing_dead')) {
-    return (
-      <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
-        <path d="M4 18L19 5M19 5L13 5.5M19 5L17.5 11" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-        <path d="M5 12L11 7" stroke="#fde68a" strokeWidth="1.5" strokeLinecap="round" />
-      </svg>
-    );
-  }
-  if (id.includes('slam') || id.includes('reckless')) {
-    return (
-      <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
-        <path d="M12 3V15M12 15L8 11M12 15L16 11" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-        <ellipse cx="12" cy="18.5" rx="7.5" ry="2.5" stroke="#e0f2fe" strokeWidth="1.5" />
-      </svg>
-    );
-  }
+const UI_BASE = '/assets/ui/Photoreal_RPG_UI_Kit_Free';
+
+function ResourceOrb({
+  pct,
+  label,
+  value,
+  max,
+  blue = false,
+}: {
+  pct: number;
+  label: string;
+  value: number;
+  max: number;
+  blue?: boolean;
+}) {
   return (
-    <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
-      <path d="M5 19L18 6M15 5L19 9M6 15L9 18" stroke={color} strokeWidth="2" strokeLinecap="round" />
-    </svg>
+    <div class="rpg-orb">
+      <img class="rpg-orb-layer" src={`${UI_BASE}/dark_iron_gold/1x/orbs/orb_back.png`} alt="" />
+      <div class="rpg-orb-liquid-clip">
+        <div
+          class={`rpg-orb-liquid-fill ${blue ? 'rpg-bar-fill-sp' : ''}`}
+          style={{ height: `${Math.max(0, Math.min(100, pct))}%` }}
+        />
+      </div>
+      <img
+        class="rpg-orb-layer"
+        src={`${UI_BASE}/shared/liquid/1x/glass.png`}
+        alt=""
+        style={{ left: '18.2%', top: '18.2%', width: '63.6%', height: '63.6%' }}
+      />
+      <img class="rpg-orb-layer" src={`${UI_BASE}/dark_iron_gold/1x/orbs/orb_frame.png`} alt="" />
+      <div
+        style={{
+          position: 'absolute',
+          inset: 0,
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          justifyContent: 'center',
+          textShadow: '0 2px 5px #000',
+        }}
+      >
+        <div class="rpg-title" style={{ fontSize: '9px', color: '#e5c47a', fontWeight: 800 }}>
+          {label}
+        </div>
+        <div style={{ fontSize: '12px', fontWeight: 900, color: '#fff' }}>{Math.round(value)}</div>
+        <div style={{ fontSize: '9px', color: 'rgba(255,255,255,0.68)' }}>/ {max}</div>
+      </div>
+    </div>
   );
 }
 
@@ -108,16 +119,14 @@ const COMPASS_POINTS: { deg: number; label: string; major: boolean }[] = [
 ];
 
 function CompassBar({ cameraYaw }: { cameraYaw: number }) {
-  // Heading in degrees [0, 360): yaw = 0 faces -Z (North)
   const rawDeg = ((-cameraYaw * 180) / Math.PI) % 360;
   const heading = (rawDeg + 360) % 360;
-  const pxPerDeg = 2.4;
 
   return (
     <div
       style={{
         position: 'fixed',
-        top: '12px',
+        top: '10px',
         left: '50%',
         transform: 'translateX(-50%)',
         width: '320px',
@@ -129,9 +138,9 @@ function CompassBar({ cameraYaw }: { cameraYaw: number }) {
       <div
         style={{
           width: '100%',
-          height: '26px',
-          background: 'linear-gradient(90deg, transparent 0%, rgba(8,14,26,0.82) 18%, rgba(8,14,26,0.82) 82%, transparent 100%)',
-          borderBottom: '1px solid rgba(186, 230, 253, 0.28)',
+          height: '24px',
+          background: 'linear-gradient(90deg, transparent 0%, rgba(12,10,9,0.72) 20%, rgba(12,10,9,0.72) 80%, transparent 100%)',
+          borderBottom: '1px solid rgba(205, 169, 98, 0.45)',
           position: 'relative',
           overflow: 'hidden',
         }}
@@ -141,19 +150,19 @@ function CompassBar({ cameraYaw }: { cameraYaw: number }) {
           if (diff > 180) diff -= 360;
           if (diff < -180) diff += 360;
           if (Math.abs(diff) > 75) return null;
-          const leftPct = 50 + (diff * pxPerDeg) / 3.2;
+          const leftPct = 50 + (diff * 2.4) / 3.2;
           return (
             <div
               key={pt.label}
+              class="rpg-title"
               style={{
                 position: 'absolute',
                 left: `${leftPct}%`,
                 top: '4px',
                 transform: 'translateX(-50%)',
-                fontSize: pt.major ? '12px' : '10px',
+                fontSize: pt.major ? '12px' : '9.5px',
                 fontWeight: pt.major ? 800 : 600,
-                color: pt.label === 'N' ? '#7dd3fc' : pt.major ? '#e5c784' : '#94a3b8',
-                letterSpacing: '0.8px',
+                color: pt.label === 'N' ? '#bae6fd' : pt.major ? '#e5c47a' : '#a8a29e',
                 textShadow: '0 1px 4px #000',
               }}
             >
@@ -161,94 +170,65 @@ function CompassBar({ cameraYaw }: { cameraYaw: number }) {
             </div>
           );
         })}
-        {/* Center Frost Diamond Indicator */}
-        <div
-          style={{
-            position: 'absolute',
-            left: '50%',
-            bottom: '-3px',
-            width: '6px',
-            height: '6px',
-            marginLeft: '-3px',
-            background: '#e5c784',
-            transform: 'rotate(45deg)',
-          }}
-        />
       </div>
       <div
+        class="rpg-title"
         style={{
           fontSize: '10px',
-          letterSpacing: '2px',
-          color: 'rgba(186, 230, 253, 0.72)',
+          letterSpacing: '2.5px',
+          color: 'rgba(241, 224, 186, 0.85)',
           marginTop: '3px',
-          textShadow: '0 1px 4px #000',
+          textShadow: '0 1px 5px #000',
         }}
       >
-        FROSTERN · TRAINING GROUNDS
+        FROSTERN · NORTHERN REACHES
       </div>
     </div>
   );
 }
 
 function CircularMinimap({ blips, cameraYaw }: { blips: MinimapBlip[]; cameraYaw: number }) {
-  const size = 122;
+  const size = 114;
   const r = size / 2;
-  const mapRange = 36; // meters visible to edge
+  const mapRange = 42;
   const arrowDeg = (-cameraYaw * 180) / Math.PI;
 
   return (
-    <div
-      style={{
-        width: `${size}px`,
-        height: `${size}px`,
-        borderRadius: '50%',
-        background: 'radial-gradient(circle at 50% 50%, rgba(16, 28, 46, 0.9) 0%, rgba(6, 10, 18, 0.95) 100%)',
-        border: '2px solid rgba(229, 199, 132, 0.65)',
-        boxShadow: '0 6px 20px rgba(0,0,0,0.65), inset 0 0 14px rgba(125,211,252,0.18)',
-        position: 'relative',
-        overflow: 'hidden',
-      }}
-    >
-      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
-        {/* Radar rings & crosshair */}
-        <circle cx={r} cy={r} r={r * 0.62} fill="none" stroke="rgba(186,230,253,0.12)" strokeWidth="1" />
-        <circle cx={r} cy={r} r={r * 0.3} fill="none" stroke="rgba(186,230,253,0.1)" strokeWidth="1" />
-        <line x1={r} y1={6} x2={r} y2={size - 6} stroke="rgba(186,230,253,0.08)" strokeWidth="1" />
-        <line x1={6} y1={r} x2={size - 6} y2={r} stroke="rgba(186,230,253,0.08)" strokeWidth="1" />
-
-        {/* Mob & Dummy blips */}
-        {blips.map((b) => {
-          const sx = r + (b.dx / mapRange) * (r - 10);
-          const sy = r + (b.dz / mapRange) * (r - 10);
-          const dist = Math.hypot(sx - r, sy - r);
-          if (dist > r - 7) return null;
-          if (b.tier === 'dummy') {
-            return <rect key={b.id} x={sx - 3} y={sy - 3} width="6" height="6" fill="#e5c784" transform={`rotate(45 ${sx} ${sy})`} />;
-          }
-          if (b.tier === 'elite') {
-            return <circle key={b.id} cx={sx} cy={sy} r="4.2" fill="#c084fc" stroke="#f5d0fe" strokeWidth="1" />;
-          }
-          return <circle key={b.id} cx={sx} cy={sy} r="2.7" fill="#ef4444" />;
-        })}
-
-        {/* Player directional arrow */}
-        <g transform={`translate(${r}, ${r}) rotate(${arrowDeg})`}>
-          <polygon points="0,-7 5,5 0,2 -5,5" fill="#7dd3fc" stroke="#0f172a" strokeWidth="1" />
-        </g>
-      </svg>
+    <div style={{ width: `${size}px`, height: `${size}px`, position: 'relative' }}>
       <div
         style={{
           position: 'absolute',
-          top: '3px',
-          left: '50%',
-          transform: 'translateX(-50%)',
-          fontSize: '9px',
-          fontWeight: 800,
-          color: '#7dd3fc',
+          inset: '14%',
+          borderRadius: '50%',
+          background: 'radial-gradient(circle, rgba(20, 28, 38, 0.88) 0%, rgba(8, 12, 18, 0.96) 100%)',
+          overflow: 'hidden',
         }}
       >
-        N
+        <svg width="100%" height="100%" viewBox={`0 0 ${size} ${size}`}>
+          <circle cx={r} cy={r} r={r * 0.55} fill="none" stroke="rgba(229,196,122,0.14)" strokeWidth="1" />
+          {blips.map((b) => {
+            const sx = r + (b.dx / mapRange) * (r - 12);
+            const sy = r + (b.dz / mapRange) * (r - 12);
+            if (Math.hypot(sx - r, sy - r) > r - 8) return null;
+            if (b.tier === 'dummy') {
+              return <rect key={b.id} x={sx - 3} y={sy - 3} width="6" height="6" fill="#e5c47a" transform={`rotate(45 ${sx} ${sy})`} />;
+            }
+            if (b.tier === 'elite') {
+              return <circle key={b.id} cx={sx} cy={sy} r="4.5" fill="#c084fc" stroke="#fff" strokeWidth="1" />;
+            }
+            return <circle key={b.id} cx={sx} cy={sy} r="2.8" fill="#ef4444" />;
+          })}
+          <g transform={`translate(${r}, ${r}) rotate(${arrowDeg})`}>
+            <polygon points="0,-7 5,5 0,2 -5,5" fill="#e5c47a" stroke="#000" strokeWidth="1" />
+          </g>
+        </svg>
       </div>
+      {/* Real Photoreal Iron & Gold Orb Frame around Minimap! */}
+      <img
+        src={`${UI_BASE}/dark_iron_gold/1x/orbs/orb_frame.png`}
+        alt=""
+        style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'contain', pointerEvents: 'none' }}
+      />
     </div>
   );
 }
@@ -257,12 +237,13 @@ export function Hud({ snap }: { snap: HudSnapshot }) {
   const hpPct = Math.max(0, Math.min(100, (snap.hp / snap.maxHp) * 100));
   const spPct = Math.max(0, Math.min(100, (snap.sp / snap.maxSp) * 100));
   const stPct = Math.max(0, Math.min(100, (snap.stamina / snap.maxStamina) * 100));
+  const xpPct = Math.max(0, Math.min(100, (snap.xp / Math.max(1, snap.xpToNext)) * 100));
 
   return (
     <div style={{ position: 'fixed', inset: 0, pointerEvents: 'none' }}>
       <div class="frost-vignette" />
 
-      {/* Floating Mob HP Bars */}
+      {/* Floating Mob Nameplates */}
       {snap.mobBars.map((m) => (
         <div
           key={m.id}
@@ -271,7 +252,7 @@ export function Hud({ snap }: { snap: HudSnapshot }) {
             left: `${m.x}px`,
             top: `${m.y}px`,
             transform: 'translate(-50%, -100%)',
-            width: m.tier === 'elite' ? '138px' : '98px',
+            width: m.tier === 'elite' ? '138px' : '96px',
             textAlign: 'center',
           }}
         >
@@ -279,43 +260,27 @@ export function Hud({ snap }: { snap: HudSnapshot }) {
             style={{
               fontSize: '11px',
               fontWeight: 700,
-              color: m.tier === 'elite' ? '#e9d5ff' : m.tier === 'dummy' ? '#fde68a' : '#f1f5f9',
+              color: m.tier === 'elite' ? '#f0abfc' : m.tier === 'dummy' ? '#fde68a' : '#f8fafc',
               textShadow: '0 1px 4px #000',
               whiteSpace: 'nowrap',
             }}
           >
             {m.tier === 'elite' ? '★ ' : ''}
-            {m.name} <span style={{ color: '#94a3b8', fontSize: '10px' }}>Lv.{m.level}</span>
+            {m.name} <span style={{ color: '#cbd5e1', fontSize: '9.5px' }}>Lv.{m.level}</span>
           </div>
           {m.tier !== 'dummy' && (
-            <div class="rpg-bar-track" style={{ height: '6px', marginTop: '2px', borderColor: m.tier === 'elite' ? 'rgba(192,132,252,0.55)' : 'rgba(248,113,113,0.4)' }}>
+            <div class="rpg-bar-track" style={{ height: '6px', marginTop: '2px' }}>
               <div
-                class="rpg-bar-fill"
+                class="rpg-bar-fill-tex"
                 style={{
                   width: `${(m.hp / m.maxHp) * 100}%`,
-                  background:
-                    m.tier === 'elite'
-                      ? 'linear-gradient(90deg, #9333ea 0%, #c084fc 100%)'
-                      : 'linear-gradient(90deg, #b91c1c 0%, #ef4444 100%)',
+                  filter: m.tier === 'elite' ? 'hue-rotate(275deg) saturate(1.3)' : undefined,
                 }}
               />
             </div>
           )}
           {m.ccState && (
-            <div
-              style={{
-                display: 'inline-block',
-                marginTop: '2px',
-                padding: '1px 5px',
-                fontSize: '9px',
-                fontWeight: 800,
-                background: 'rgba(15, 23, 42, 0.85)',
-                border: '1px solid #fde047',
-                borderRadius: '2px',
-                color: '#fde047',
-                letterSpacing: '0.6px',
-              }}
-            >
+            <div style={{ fontSize: '9.5px', fontWeight: 900, color: '#fde047', textShadow: '0 1px 4px #000', letterSpacing: '0.8px' }}>
               {m.ccState}
             </div>
           )}
@@ -337,15 +302,15 @@ export function Hud({ snap }: { snap: HudSnapshot }) {
           }}
         >
           {fn.subTag && (
-            <div style={{ fontSize: '10px', fontWeight: 800, color: '#fde68a', letterSpacing: '0.8px' }}>
+            <div class="rpg-title" style={{ fontSize: '10px', fontWeight: 800, color: '#fde68a' }}>
               {fn.subTag}
             </div>
           )}
           <div
             style={{
-              fontSize: fn.isCrit ? '25px' : '17px',
+              fontSize: fn.isCrit ? '26px' : '17px',
               fontWeight: 900,
-              color: fn.isGuard ? '#7dd3fc' : fn.isCrit ? '#fb923c' : '#f8fafc',
+              color: fn.isGuard ? '#7dd3fc' : fn.isCrit ? '#fb923c' : '#fff',
             }}
           >
             {fn.text}
@@ -353,133 +318,64 @@ export function Hud({ snap }: { snap: HudSnapshot }) {
         </div>
       ))}
 
-      {/* Diamond Crosshair */}
       <div class="crosshair" />
-
-      {/* Top-Center: Live Compass & Zone Name */}
       <CompassBar cameraYaw={snap.cameraYaw} />
 
-      {/* Top-Left: Character Crest & Vitals */}
-      <div class="frost-panel" style={{ position: 'fixed', top: '14px', left: '14px', width: '286px', padding: '10px 12px' }}>
-        <div style={{ display: 'flex', gap: '10px', alignItems: 'center', marginBottom: '8px' }}>
-          <div class="level-crest">
-            <span style={{ fontSize: '8px', color: '#94a3b8', letterSpacing: '0.5px', lineHeight: 1 }}>LV</span>
-            <span style={{ fontSize: '16px', fontWeight: 900, color: '#e5c784', lineHeight: 1.05 }}>{snap.level}</span>
-          </div>
-          <div style={{ flex: 1 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span style={{ fontWeight: 800, fontSize: '14px', letterSpacing: '0.6px', color: '#f8fafc' }}>
-                WARRIOR
-              </span>
-              <span
-                style={{
-                  fontSize: '10px',
-                  fontWeight: 700,
-                  padding: '2px 6px',
-                  borderRadius: '2px',
-                  border: snap.stance === 'main' ? '1px solid #38bdf8' : '1px solid #fb7185',
-                  background: snap.stance === 'main' ? 'rgba(2,132,199,0.28)' : 'rgba(190,18,60,0.32)',
-                  color: snap.stance === 'main' ? '#bae6fd' : '#fecdd3',
-                }}
-              >
-                {snap.stance === 'main' ? 'Sword & Shield' : 'Greatsword'}
-              </span>
-            </div>
-            <div style={{ fontSize: '10px', color: '#94a3b8', marginTop: '2px' }}>
-              AP {snap.ap} · DP {snap.dp} · GS <b style={{ color: '#e5c784' }}>{snap.ap + snap.dp}</b> · FS +{snap.failstack}
-            </div>
-          </div>
+      {/* Top-Left: BDO-Minimalist Character Header (NO clunky box!) */}
+      <div style={{ position: 'fixed', top: '14px', left: '18px', width: '250px', textShadow: '0 2px 5px rgba(0,0,0,0.95)' }}>
+        <div style={{ display: 'flex', alignItems: 'baseline', gap: '8px', marginBottom: '4px' }}>
+          <span class="rpg-title" style={{ fontSize: '20px', fontWeight: 800, color: '#e5c47a' }}>
+            LV.{snap.level}
+          </span>
+          <span class="rpg-title" style={{ fontSize: '13px', fontWeight: 700, color: '#f8fafc' }}>
+            WARRIOR
+          </span>
+          <span style={{ fontSize: '10px', color: '#cbd5e1', marginLeft: 'auto' }}>
+            {snap.stance === 'main' ? 'Sword & Shield' : 'Greatsword'}
+          </span>
+        </div>
+        <div style={{ fontSize: '10.5px', color: '#e2e8f0', marginBottom: '5px' }}>
+          AP <b>{snap.ap}</b> · DP <b>{snap.dp}</b> · GS <b style={{ color: '#e5c47a' }}>{snap.ap + snap.dp}</b> · FS <b style={{ color: '#fb923c' }}>+{snap.failstack}</b>
         </div>
 
-        {/* HP */}
-        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '10px', marginBottom: '2px' }}>
-          <span style={{ color: '#fca5a5', fontWeight: 700 }}>HP</span>
-          <span style={{ color: '#e2e8f0' }}>{Math.round(snap.hp)} / {snap.maxHp}</span>
+        {/* Slim Textured XP Bar */}
+        <div class="rpg-bar-track" style={{ height: '6px', marginBottom: '3px' }}>
+          <div class="rpg-bar-fill-tex rpg-bar-fill-xp" style={{ width: `${xpPct}%` }} />
         </div>
-        <div class="rpg-bar-track" style={{ marginBottom: '5px' }}>
-          <div class="rpg-bar-fill" style={{ width: `${hpPct}%`, background: 'linear-gradient(90deg, #991b1b 0%, #ef4444 100%)' }} />
-        </div>
-
-        {/* SP */}
-        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '10px', marginBottom: '2px' }}>
-          <span style={{ color: '#93c5fd', fontWeight: 700 }}>SP</span>
-          <span style={{ color: '#e2e8f0' }}>{Math.round(snap.sp)} / {snap.maxSp}</span>
-        </div>
-        <div class="rpg-bar-track" style={{ marginBottom: '5px', height: '9px' }}>
-          <div class="rpg-bar-fill" style={{ width: `${spPct}%`, background: 'linear-gradient(90deg, #1d4ed8 0%, #38bdf8 100%)' }} />
-        </div>
-
-        {/* ST */}
-        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '10px', marginBottom: '2px' }}>
-          <span style={{ color: '#86efac', fontWeight: 700 }}>STAMINA</span>
-          <span style={{ color: '#e2e8f0' }}>{Math.round(snap.stamina)} / {snap.maxStamina}</span>
-        </div>
-        <div class="rpg-bar-track" style={{ height: '8px', marginBottom: '5px' }}>
-          <div class="rpg-bar-fill" style={{ width: `${stPct}%`, background: 'linear-gradient(90deg, #15803d 0%, #4ade80 100%)' }} />
-        </div>
-
-        {/* XP */}
-        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '9.5px', marginBottom: '2px', color: '#cbd5e1' }}>
-          <span style={{ color: '#e5c784', fontWeight: 700 }}>XP</span>
-          <span>{snap.xp} / {snap.xpToNext} ({Math.floor((snap.xp / Math.max(1, snap.xpToNext)) * 100)}%)</span>
-        </div>
-        <div class="rpg-bar-track" style={{ height: '6px' }}>
-          <div class="rpg-bar-fill" style={{ width: `${Math.min(100, (snap.xp / Math.max(1, snap.xpToNext)) * 100)}%`, background: 'linear-gradient(90deg, #b45309 0%, #facc15 100%)' }} />
+        <div style={{ fontSize: '9.5px', color: '#cbd5e1', display: 'flex', justifyContent: 'space-between' }}>
+          <span>XP {xpPct.toFixed(0)}%</span>
+          <span>{snap.xp} / {snap.xpToNext}</span>
         </div>
 
         {snap.protection !== 'none' && (
           <div
+            class="rpg-title"
             style={{
-              marginTop: '7px',
-              textAlign: 'center',
+              marginTop: '6px',
+              display: 'inline-block',
               fontSize: '10px',
               fontWeight: 800,
-              letterSpacing: '1.2px',
-              padding: '3px 6px',
-              borderRadius: '2px',
-              border: '1px solid rgba(229,199,132,0.55)',
-              background:
-                snap.protection === 'superArmor'
-                  ? 'rgba(217, 119, 6, 0.34)'
-                  : snap.protection === 'forwardGuard'
-                    ? 'rgba(2, 132, 199, 0.34)'
-                    : 'rgba(6, 182, 212, 0.38)',
-              color: '#fef08a',
+              padding: '2px 8px',
+              background: 'rgba(18, 12, 8, 0.85)',
+              border: '1px solid #e5c47a',
+              color: '#fde68a',
             }}
           >
-            ◈ {snap.protection === 'superArmor' ? 'SUPER ARMOR' : snap.protection === 'forwardGuard' ? 'FORWARD GUARD' : 'EVADE · I-FRAME'}
+            ◈ {snap.protection === 'superArmor' ? 'SUPER ARMOR' : snap.protection === 'forwardGuard' ? 'FORWARD GUARD' : 'I-FRAME'}
           </div>
         )}
       </div>
 
-      {/* Top-Right: Circular Frost Minimap + Compact Stats */}
-      <div
-        style={{
-          position: 'fixed',
-          top: '14px',
-          right: '14px',
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'flex-end',
-          gap: '8px',
-        }}
-      >
+      {/* Top-Right: Photoreal Iron-Framed Minimap + Minimal Stats */}
+      <div style={{ position: 'fixed', top: '12px', right: '14px', display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '4px' }}>
         <CircularMinimap blips={snap.minimapBlips} cameraYaw={snap.cameraYaw} />
-
-        <div class="frost-panel" style={{ padding: '6px 10px', fontSize: '11px', minWidth: '158px', textAlign: 'right' }}>
-          <div style={{ color: '#cbd5e1' }}>
-            FPS <b style={{ color: '#7dd3fc' }}>{snap.fps}</b> · <b style={{ color: '#e2e8f0' }}>{snap.simMs}ms</b>
-          </div>
-          <div style={{ color: '#94a3b8', fontSize: '10px' }}>
-            Kills <b style={{ color: '#f8fafc' }}>{snap.kills}</b> · Hitbox [F3] <b>{snap.showHitboxes ? 'ON' : 'OFF'}</b>
-          </div>
-          <div style={{ marginTop: '3px', paddingTop: '3px', borderTop: '1px solid rgba(186,230,253,0.18)', color: '#e5c784', fontSize: '11px' }}>
-            DPS (5s): <b>{snap.dummyDps.toLocaleString()}</b>
-          </div>
+        <div style={{ fontSize: '10.5px', textAlign: 'right', textShadow: '0 1px 4px #000', color: '#e2e8f0', lineHeight: 1.4 }}>
+          <div>FPS <b>{snap.fps}</b> · {snap.simMs}ms · Kills <b>{snap.kills}</b></div>
+          <div style={{ color: '#e5c47a' }}>DPS (5s): <b>{snap.dummyDps.toLocaleString()}</b></div>
         </div>
       </div>
 
-      {/* Right-Center: Frostern BDO Combo Counter */}
+      {/* Right-Center: BDO Combo Counter */}
       {snap.comboHits > 0 && (
         <div
           key={snap.comboHits}
@@ -489,168 +385,128 @@ export function Hud({ snap }: { snap: HudSnapshot }) {
             right: '36px',
             top: '42%',
             textAlign: 'right',
-            textShadow: '0 2px 12px rgba(0,0,0,0.95)',
+            textShadow: '0 3px 12px rgba(0,0,0,0.95)',
           }}
         >
-          <div style={{ fontSize: '46px', fontWeight: 900, color: '#e5c784', lineHeight: 0.95, letterSpacing: '-1px' }}>
-            {snap.comboHits} <span style={{ fontSize: '16px', color: '#bae6fd', letterSpacing: '2px' }}>HITS</span>
+          <div class="rpg-title" style={{ fontSize: '46px', fontWeight: 900, color: '#e5c47a', lineHeight: 0.95 }}>
+            {snap.comboHits} <span style={{ fontSize: '15px', color: '#bae6fd' }}>HITS</span>
           </div>
-          <div
-            style={{
-              height: '2px',
-              margin: '4px 0',
-              background: 'linear-gradient(90deg, transparent 0%, #7dd3fc 50%, #e5c784 100%)',
-            }}
-          />
-          <div style={{ fontSize: '15px', fontWeight: 800, color: '#f8fafc' }}>
-            รวม {snap.comboDamage.toLocaleString()}
-          </div>
-          <div style={{ fontSize: '11px', color: '#94a3b8', letterSpacing: '0.6px' }}>{snap.comboSkill}</div>
+          <div style={{ height: '2px', margin: '4px 0', background: 'linear-gradient(90deg, transparent, #e5c47a)' }} />
+          <div style={{ fontSize: '15px', fontWeight: 800, color: '#fff' }}>รวม {snap.comboDamage.toLocaleString()}</div>
+          <div style={{ fontSize: '11px', color: '#cbd5e1' }}>{snap.comboSkill}</div>
         </div>
       )}
 
-      {/* Bottom-Left: Collapsible Controls Guide */}
+      {/* Bottom-Left: Minimal Controls Hint (H to toggle) */}
       <div
-        class="frost-panel"
         style={{
           position: 'fixed',
-          bottom: '14px',
-          left: '14px',
-          padding: snap.showControls ? '8px 11px' : '5px 10px',
-          fontSize: '11px',
+          bottom: '12px',
+          left: '16px',
+          fontSize: '10.5px',
           lineHeight: 1.5,
-          color: '#cbd5e1',
-          maxWidth: '285px',
+          color: '#e2e8f0',
+          textShadow: '0 1px 4px #000',
         }}
       >
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px' }}>
-          <span style={{ fontWeight: 800, color: '#e5c784', fontSize: '11px', letterSpacing: '0.5px' }}>
-            ปุ่มควบคุม
-          </span>
-          <span style={{ fontSize: '10px', color: '#7dd3fc' }}>[H] {snap.showControls ? 'ซ่อน' : 'แสดง'}</span>
+        <div style={{ color: '#e5c47a', fontWeight: 700 }}>
+          [H] {snap.showControls ? 'ซ่อนปุ่ม' : 'ดูปุ่มควบคุม'} · [I] กระเป๋า · [B] ร้านค้า · [N] ตีบวก
         </div>
         {snap.showControls && (
-          <div style={{ marginTop: '3px', fontSize: '10.5px' }}>
-            <div><b>คลิกจอ</b> หมุนกล้อง · <b>Ctrl</b> ปลดเมาส์</div>
-            <div><b>WASD</b> เดิน · <b>Shift+W</b> วิ่ง · <b>Shift+A/D/S</b> หลบ</div>
-            <div><b>LMB×3</b> คอมโบ · <b>RMB/F</b> หนัก · <b>Shift+LMB/Q</b> AoE</div>
-            <div><b>Shift+RMB/E</b> พุ่ง/ลอย · <b>C</b> สลับอาวุธ · <b>1</b> ฮีล</div>
-            <div style={{ color: '#fde68a' }}><b>I</b> กระเป๋า/เกียร์ · <b>B</b> ร้านค้า · <b>N</b> ตีบวก</div>
-            <div style={{ color: '#94a3b8' }}><b>5</b> Mixamo · <b>6</b> Capsule · <b>F3</b> Hitbox</div>
+          <div style={{ opacity: 0.88 }}>
+            <div>WASD เดิน · Shift+W วิ่ง · Shift+A/D/S หลบ · Ctrl ปลดเมาส์</div>
+            <div>LMB×3 คอมโบ · RMB/F หนัก · Shift+LMB/Q AoE · Shift+RMB/E พุ่ง · C สลับ</div>
           </div>
         )}
       </div>
 
-      {/* Bottom-Center: Frostern Ornate Skill Bar */}
+      {/* Bottom-Center: DIABLO / DARK FANTASY ORBS + SKILL BAR + STAMINA */}
       <div
         style={{
           position: 'fixed',
-          bottom: '14px',
+          bottom: '10px',
           left: '50%',
           transform: 'translateX(-50%)',
           display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          gap: '6px',
+          alignItems: 'flex-end',
+          gap: '10px',
         }}
       >
-        {/* Frost Emblem Accent */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', opacity: 0.85 }}>
-          <div style={{ width: '48px', height: '1px', background: 'linear-gradient(90deg, transparent, #7dd3fc)' }} />
-          <div
-            style={{
-              width: '8px',
-              height: '8px',
-              background: '#e5c784',
-              transform: 'rotate(45deg)',
-              boxShadow: '0 0 8px rgba(125,211,252,0.8)',
-            }}
-          />
-          <div style={{ width: '48px', height: '1px', background: 'linear-gradient(90deg, #7dd3fc, transparent)' }} />
-        </div>
+        {/* Left: Real Photoreal HP Orb */}
+        <ResourceOrb pct={hpPct} label="HP" value={snap.hp} max={snap.maxHp} />
 
-        <div style={{ display: 'flex', alignItems: 'flex-end', gap: '6px' }}>
-          {/* Quick Potion Slot */}
-          <div class="skill-slot ready" style={{ width: '54px', height: '54px', borderColor: 'rgba(248,113,113,0.5)' }}>
-            <span class="keycap">1</span>
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-              <path d="M9 3H15M10 3V7L6 13.5C5.2 14.8 6.1 17 7.8 17H16.2C17.9 17 18.8 14.8 18 13.5L14 7V3" stroke="#fca5a5" strokeWidth="1.7" fill="rgba(239,68,68,0.28)" />
-            </svg>
-            <div style={{ fontSize: '9px', color: '#fca5a5', fontWeight: 700 }}>Pot ×{snap.potionCount}</div>
+        {/* Center: Stamina Bar + Iron-Framed Skill Slots */}
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '6px', paddingBottom: '6px' }}>
+          <div style={{ width: '100%', display: 'flex', alignItems: 'center', gap: '6px' }}>
+            <span class="rpg-title" style={{ fontSize: '9px', color: '#86efac', textShadow: '0 1px 3px #000' }}>ST</span>
+            <div class="rpg-bar-track" style={{ flex: 1, height: '8px' }}>
+              <div class="rpg-bar-fill-tex rpg-bar-fill-st" style={{ width: `${stPct}%` }} />
+            </div>
           </div>
 
-          {/* Active Stance Skills */}
-          {snap.skills.map(({ def, cd, keyLabel }) => (
-            <div key={def.id} class={`skill-slot ${cd > 0 ? 'on-cd' : 'ready'}`}>
-              <span class="keycap">{keyLabel}</span>
-              <SkillIcon id={def.id} color={def.color} />
-              <div
-                style={{
-                  fontSize: '9.5px',
-                  fontWeight: 600,
-                  color: '#e2e8f0',
-                  textAlign: 'center',
-                  lineHeight: 1.05,
-                  maxWidth: '100%',
-                  overflow: 'hidden',
-                  textOverflow: 'ellipsis',
-                  whiteSpace: 'nowrap',
-                }}
-              >
-                {def.name}
-              </div>
-              {cd > 0 && (
+          <div style={{ display: 'flex', alignItems: 'flex-end', gap: '5px' }}>
+            <div class="skill-slot" style={{ width: '50px', height: '50px', borderColor: '#b91c1c' }}>
+              <span class="keycap">1</span>
+              <div style={{ fontSize: '10px', fontWeight: 800, color: '#fca5a5' }}>Pot</div>
+              <div style={{ fontSize: '9px', color: '#e2e8f0' }}>×{snap.potionCount}</div>
+            </div>
+
+            {snap.skills.map(({ def, cd, keyLabel }) => (
+              <div key={def.id} class={`skill-slot ${cd > 0 ? 'on-cd' : ''}`}>
+                <span class="keycap">{keyLabel}</span>
                 <div
                   style={{
-                    position: 'absolute',
-                    inset: 0,
-                    background: 'rgba(6, 10, 18, 0.78)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    fontSize: '18px',
-                    fontWeight: 900,
-                    color: '#bae6fd',
-                    borderRadius: '3px',
+                    fontSize: '10px',
+                    fontWeight: 700,
+                    color: '#f3efe6',
+                    textAlign: 'center',
+                    lineHeight: 1.15,
+                    textShadow: '0 1px 3px #000',
                   }}
                 >
-                  {cd.toFixed(1)}
+                  {def.name}
                 </div>
-              )}
-            </div>
-          ))}
+                {cd > 0 && (
+                  <div
+                    style={{
+                      position: 'absolute',
+                      inset: 0,
+                      background: 'rgba(8, 6, 5, 0.78)',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      fontSize: '18px',
+                      fontWeight: 900,
+                      color: '#fde68a',
+                    }}
+                  >
+                    {cd.toFixed(1)}
+                  </div>
+                )}
+              </div>
+            ))}
 
-          {/* Stance Swap Slot */}
-          <div class="skill-slot ready" style={{ width: '54px', height: '54px', borderColor: 'rgba(125,211,252,0.55)' }}>
-            <span class="keycap">C</span>
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-              <path d="M5 19L19 5M19 19L5 5" stroke="#7dd3fc" strokeWidth="1.8" strokeLinecap="round" />
-            </svg>
-            <div style={{ fontSize: '9px', color: '#bae6fd', fontWeight: 700 }}>Swap</div>
+            <div class="skill-slot" style={{ width: '50px', height: '50px', borderColor: '#38bdf8' }}>
+              <span class="keycap">C</span>
+              <div style={{ fontSize: '10px', fontWeight: 800, color: '#bae6fd' }}>Swap</div>
+              <div style={{ fontSize: '8.5px', color: '#94a3b8' }}>Stance</div>
+            </div>
           </div>
         </div>
+
+        {/* Right: Real Photoreal SP Orb (Glacial Blue) */}
+        <ResourceOrb pct={spPct} label="SP" value={snap.sp} max={snap.maxSp} blue />
       </div>
 
-      {/* Bottom-Right: Silver + Auto-Loot Toast Feed */}
-      <div
-        style={{
-          position: 'fixed',
-          bottom: '14px',
-          right: '14px',
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'flex-end',
-          gap: '4px',
-        }}
-      >
+      {/* Bottom-Right: Silver + Auto-Loot Feed */}
+      <div style={{ position: 'fixed', bottom: '12px', right: '16px', display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '3px' }}>
         {snap.lootToasts.map((t) => (
           <div
             key={t.id}
             style={{
-              padding: '3px 9px',
-              background: 'rgba(8, 13, 22, 0.85)',
-              border: '1px solid rgba(186,230,253,0.25)',
-              borderRadius: '3px',
+              padding: '2px 8px',
+              background: 'rgba(10, 8, 7, 0.78)',
+              borderLeft: '2px solid #e5c47a',
               fontSize: '11px',
               fontWeight: 700,
               color:
@@ -659,55 +515,52 @@ export function Hud({ snap }: { snap: HudSnapshot }) {
                   : t.rarity === 'epic'
                     ? '#c084fc'
                     : t.rarity === 'rare'
-                      ? '#38bdf8'
+                      ? '#7dd3fc'
                       : t.rarity === 'silver'
-                        ? '#e5c784'
-                        : '#e2e8f0',
+                        ? '#e5c47a'
+                        : '#f1f5f9',
               opacity: Math.min(1, t.life),
             }}
           >
             {t.text}
           </div>
         ))}
-        <div class="frost-panel" style={{ padding: '6px 12px', fontSize: '12px', fontWeight: 800, color: '#e5c784' }}>
-          {snap.silver.toLocaleString()} Silver
+        <div class="rpg-title" style={{ fontSize: '13px', fontWeight: 800, color: '#e5c47a', textShadow: '0 2px 5px #000' }}>
+          {snap.silver.toLocaleString()} SILVER
         </div>
       </div>
 
-      {/* Loading model banner */}
       {snap.loadingModelLabel && (
         <div
-          class="frost-panel"
           style={{
             position: 'fixed',
-            top: '106px',
+            top: '96px',
             left: '50%',
             transform: 'translateX(-50%)',
-            padding: '7px 18px',
+            padding: '5px 14px',
+            background: 'rgba(12, 10, 9, 0.85)',
+            border: '1px solid #8a7042',
             fontSize: '12px',
-            fontWeight: 700,
-            color: '#7dd3fc',
-            letterSpacing: '0.5px',
+            color: '#bae6fd',
           }}
         >
           {snap.loadingModelLabel}
         </div>
       )}
 
-      {/* Click-to-lock prompt */}
       {!snap.pointerLocked && (
         <div
-          class="frost-panel"
           style={{
             position: 'fixed',
-            top: '64px',
+            top: '58px',
             left: '50%',
             transform: 'translateX(-50%)',
-            padding: '6px 18px',
-            fontSize: '12px',
-            fontWeight: 700,
-            color: '#e5c784',
-            letterSpacing: '0.4px',
+            padding: '4px 14px',
+            background: 'rgba(12, 10, 9, 0.72)',
+            borderBottom: '1px solid rgba(229, 196, 122, 0.5)',
+            fontSize: '11.5px',
+            color: '#f3e3be',
+            textShadow: '0 1px 3px #000',
           }}
         >
           คลิกที่หน้าจอเพื่อเริ่มเล่น · กด Ctrl หรือ Esc เพื่อปลดเมาส์

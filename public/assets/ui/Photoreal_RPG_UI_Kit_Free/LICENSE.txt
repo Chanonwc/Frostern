@@ -1,0 +1,5 @@
+License - Photoreal RPG UI Kit by GegX
+
+You may use these images, shaders and the demo project in any number of commercial or non-commercial games, apps, prototypes, videos and tabletop/VTT projects, edited or unedited. Credit is appreciated but not required.
+
+You may NOT resell or redistribute the files as they are or as part of another asset pack, UI kit, icon pack or similar collection (paid or free), you may not claim them as your own artwork, and you may not use them to train AI models.
