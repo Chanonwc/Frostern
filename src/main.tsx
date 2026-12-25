@@ -14,11 +14,15 @@ const world = new SimWorld(1337, true);
 const input = new InputManager(canvasRoot);
 const renderer = new GameRenderer(canvasRoot);
 
-// F3 toggles persistent hitbox visualization; 5/6 switch player model
+let showControls = true;
+
+// F3 toggles persistent hitbox visualization; H toggles controls panel; 5/6 switch player model
 window.addEventListener('keydown', (e) => {
   if (e.code === 'F3') {
     e.preventDefault();
     renderer.showHitboxes = !renderer.showHitboxes;
+  } else if (e.code === 'KeyH') {
+    showControls = !showControls;
   } else if (e.code === 'Digit5') {
     renderer.setPlayerModel('mixamo');
   } else if (e.code === 'Digit6') {
@@ -83,6 +87,15 @@ const loop = new GameLoop(
         keyLabel: formatSkillKeyLabel(def.id),
       }));
 
+    const minimapBlips = world.entities
+      .filter((e) => e.kind === 'monster' && e.combat.state !== 'dead')
+      .map((e) => ({
+        id: e.id,
+        dx: e.pos.x - p.pos.x,
+        dz: e.pos.z - p.pos.z,
+        tier: e.tier as 'normal' | 'elite' | 'dummy',
+      }));
+
     const snap: HudSnapshot = {
       hp: p.stats.hp,
       maxHp: p.stats.maxHp,
@@ -104,8 +117,11 @@ const loop = new GameLoop(
       entityCount: world.entities.filter((e) => e.combat.state !== 'dead').length,
       pointerLocked: input.pointerLocked,
       showHitboxes: renderer.showHitboxes,
+      showControls,
       activeModel: renderer.activePlayerModel,
       loadingModelLabel: renderer.loadingModelLabel,
+      cameraYaw: input.cameraYaw,
+      minimapBlips,
       skills,
       mobBars,
       floatingNumbers: renderer.floatingNumbers,
