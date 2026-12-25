@@ -3,7 +3,7 @@ import type { GameEvent } from '../core/events';
 import { getTerrainHeight, lerp, lerpAngle } from '../core/math';
 import type { HitShape } from '../data/schemas';
 import type { Entity } from '../sim/types';
-import type { SimWorld } from '../sim/world';
+import { SimWorld, TOWN_NPCS } from '../sim/world';
 import { loadMixamoCharacter, type MixamoRigController } from './mixamoCharacter';
 import { createMobRig, type MobRigController } from './mobRig';
 import { loadNormalizedGlb, SWORD_MODEL_URL, type PlayerModelKey } from './modelLoader';
@@ -153,6 +153,18 @@ export class GameRenderer {
     const ring = new THREE.Mesh(ringGeo, ringMat);
     ring.position.y = 0.04;
     this.scene.add(ring);
+
+    // Town NPC placeholder pillars (Merchant & Blacksmith)
+    for (const npc of TOWN_NPCS) {
+      const y = getTerrainHeight(npc.x, npc.z);
+      const pillar = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.45, 0.55, 2.2, 10),
+        new THREE.MeshStandardMaterial({ color: npc.color, roughness: 0.45, metalness: 0.2 }),
+      );
+      pillar.position.set(npc.x, y + 1.1, npc.z);
+      pillar.castShadow = true;
+      this.scene.add(pillar);
+    }
   }
 
   private createEntityView(e: Entity): EntityView {

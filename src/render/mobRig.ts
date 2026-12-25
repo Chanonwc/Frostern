@@ -22,6 +22,11 @@ export const MOB_MODEL_URLS: Record<string, { url: string; targetHeight: number;
     targetHeight: 2.55,
     attackClip: 'Melee_Hook',
   },
+  frost_imp_lv14: {
+    url: '/assets/mobs/Imp.glb',
+    targetHeight: 2.15,
+    attackClip: 'Melee_Hook',
+  },
 };
 
 const loader = new GLTFLoader();

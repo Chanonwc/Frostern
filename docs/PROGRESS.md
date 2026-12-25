@@ -1,23 +1,24 @@
 # PROGRESS
 
 ## Current milestone
-M0–M2 + Mini-M3 — Playable Combat & Mob Pack Demo (Verified)
+M3, M4, M5 & M8 Complete — Full BDO Core Gameplay Loop + Optimization
 
 ## Current task
-- รอผู้ใช้ลองเล่นเดโม่บน `http://127.0.0.1:5173` และให้ฟีดแบ็กเรื่อง combat feel
+- ทดสอบลูป M3–M5–M8 ในเบราว์เซอร์จริงและ push ขึ้น GitHub
 
 ## Done (ใหม่สุดอยู่บน)
-- 2026-12-25 — เชื่อมมอนสเตอร์มีกระดูก (`Puglin.glb`, `Imp.glb`) + อนิเมชันจริงจาก `UAL2_Standard.glb` (43 คลิป) + เคลียร์ไฟล์ที่ไม่ใช้ทั้งหมดให้คลีนพร้อมย้ายเครื่อง
-- 2026-12-25 — เชื่อม Mixamo FBX animated character (`Sword And Shield Idle/Running/Running Slide/Slash`) + ดาบ 3D GLB และเก็บภาพ A-pose 3 มุมของตัวละครหลักไว้ใน `docs/references/`
-- 2026-12-24 — สร้างและทดสอบ Playable Combat Demo (M0–M2 + Mini-M3):
-  - แยก `src/sim/` ออกจาก Three.js/DOM, fixed timestep 60 Hz, seeded RNG, Zod data validation
-  - ระบบต่อสู้สไตล์ BDO: 12 สกิล (Main Sword+Shield 7 สกิล + AWK Greatsword 5 สกิล สลับด้วย `C` ตัดท่าได้), input buffer 0.2s, cancel windows, Super Armor / Forward Guard / Dodge i-frame, CC (Knockdown/Float/Stun/Knockback), Back/Down/Air Attack bonus
-  - 3D placeholder renderer (heightmap + grid, capsule poses, hitbox flash + enemy telegraph, camera shake) + HUD (HP/SP/ST, Combo Counter + ยอดดาเมจรวม, หลอด HP/CC เหนือหัวมอน, Dummy 5s DPS, Debug overlay)
-  - ผ่าน `npm run check` (typecheck + 7/7 scenario tests + build) และทดสอบจริงในเบราว์เซอร์ (sim ~0.26ms, 28 draw calls)
+- 2026-12-25 — **M3, M4, M5 & M8 Core Loop Complete**:
+  - **M3 (Grind Loop):** Auto-loot (Silver, Trash loot, Black Stone, Gear, Potions), XP curve & Level up (Lv.1–60), Town respawn (`town_1`)
+  - **M4 (Inventory, Gear, Town & Save):** กระเป๋า (32 ช่อง/น้ำหนัก), ช่องสวมใส่เกียร์คำนวณ AP/DP/GS จริง, ร้านค้าเมือง (`[B]` ขายของขยะทั้งหมด/ซื้อยา/ซื้อหิน/เกียร์), Auto-save & Load (`localStorage` versioned)
+  - **M5 (Enhancement + Failstack):** ตีบวก `+1` ถึง `PEN (V)` (`[N]`), Failstack, Durability & ซ่อมเกียร์, Downgrade ระดับ DUO+, ผ่านเทสต์สถิติ 10,000 ครั้งแบบ seeded (±1%)
+  - **M8 (Balance & Optimization):** 3 จุดฟาร์ม (`Lv.5 Puglin`, `Lv.8 Imp Elite`, `Lv.14 Frost Imp`), Distance AI LOD (>50m throttle 10 ticks, >120m sleep), ผ่านเทสต์ sim 100 มอน (< 4ms/tick)
+  - ผ่าน `npm run check`: `tsc --noEmit` + 17/17 unit/scenario/statistical tests + `vite build`
+- 2026-12-25 — เชื่อมมอนสเตอร์มีกระดูก (`Puglin.glb`, `Imp.glb`) + อนิเมชันจริงจาก `UAL2_Standard.glb` (43 คลิป) + Mixamo animated character + เคลียร์ไฟล์ที่ไม่ใช้ทั้งหมด
 
 ## Next up
-1. ปรับ combat feel ตามฟีดแบ็กผู้ใช้ (จังหวะ cancel, hitstop, ระยะกล้อง, ดาเมจ)
-2. ขยาย M3 เต็ม (drop table, trash loot, XP/level, respawn) → M4 (Inventory/Gear/Town/Save)
+1. M6 — Life Skills (Energy, Gathering, Fishing, Processing, Cooking)
+2. M7 — Contribution Points, Node & Worker (offline progress), Mount (ม้า)
+3. Art & Content (เมื่อผู้ใช้พร้อม): โมเดลตัวละครหลักจาก Blender, อาชีพที่ 2–3, UI อาร์ตจริง, ฉาก Frostern, เสียง/VFX, บอส
 
 ## Known issues
 - (ยังไม่มี)
@@ -25,7 +26,7 @@ M0–M2 + Mini-M3 — Playable Combat & Mob Pack Demo (Verified)
 ## Perf snapshots
 | วันที่ | Milestone | FPS | sim ms | draw calls |
 | :-- | :-- | :-- | :-- | :-- |
-| 2026-12-24 | Combat Demo (17 entities) | ~48–60 | 0.26 | 28 |
+| 2026-12-25 | M3–M5–M8 (24 entities in arena, 100-mob headless <4ms) | ~50+ | 0.1–0.2 | ~56 |
 
 ## Decisions log
-- 2026-12-24 — ทำเฉพาะ gameplay placeholder (ไม่มีธีม, กราฟิก, เนื้อเรื่อง, บอส) และเพิ่ม Combo Counter + Stance Swap + Floating Mob HP
+- 2026-12-25 — ใช้ Auto-loot (ของเข้าตัวอัตโนมัติ), พักงานภาพ/UI อาร์ตไว้ทำทีหลังเมื่อลง Blender

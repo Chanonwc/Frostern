@@ -96,6 +96,8 @@ export const MonsterDefSchema = z.object({
   radius: z.number().positive(),
   height: z.number().positive(),
   color: z.string(),
+  xp: z.number().nonnegative().default(0),
+  dropTable: z.string().nullable().default(null),
   stats: z.object({
     maxHp: z.number().positive(),
     ap: z.number().nonnegative(),
@@ -131,6 +133,62 @@ export const TuningSchema = z.object({
   getupDurationSec: z.number().positive(),
 });
 
+export const GearSlotSchema = z.enum(['weapon', 'offhand', 'armor', 'helm', 'ring']);
+
+export const GearStatsSchema = z.object({
+  ap: z.number().nonnegative(),
+  dp: z.number().nonnegative(),
+  accuracy: z.number().nonnegative(),
+  evasion: z.number().nonnegative(),
+});
+
+export const ItemDefSchema = z.object({
+  id: z.string().regex(/^[a-z0-9_]+$/),
+  name: z.string().min(1),
+  category: z.enum(['trash', 'consumable', 'material', 'gear']),
+  rarity: z.enum(['common', 'uncommon', 'rare', 'epic']),
+  stackable: z.boolean(),
+  weight: z.number().nonnegative(),
+  sellPrice: z.number().nonnegative(),
+  buyPrice: z.number().nonnegative(),
+  description: z.string(),
+  healAmount: z.number().positive().optional(),
+  slot: GearSlotSchema.optional(),
+  enhanceGroup: z.enum(['weapon', 'armor']).optional(),
+  baseStats: GearStatsSchema.optional(),
+  perEnhance: GearStatsSchema.optional(),
+});
+
+export const DropEntrySchema = z.object({
+  itemId: z.string().regex(/^[a-z0-9_]+$/),
+  chance: z.number().min(0).max(1),
+  min: z.number().int().positive(),
+  max: z.number().int().positive(),
+});
+
+export const DropTableSchema = z.object({
+  silverMin: z.number().nonnegative(),
+  silverMax: z.number().nonnegative(),
+  entries: z.array(DropEntrySchema),
+});
+
+export const EnhancementTierSchema = z.object({
+  targetLevel: z.number().int().min(1).max(20),
+  label: z.string(),
+  baseChance: z.number().min(0).max(1),
+  perFailstack: z.number().nonnegative(),
+  failstackGain: z.number().int().nonnegative(),
+  durabilityLoss: z.number().int().nonnegative(),
+  downgradeOnFail: z.boolean(),
+});
+
+export const EnhancementConfigSchema = z.object({
+  maxChance: z.number().min(0).max(1),
+  maxDurability: z.number().int().positive(),
+  repairSilverPerDurability: z.number().nonnegative(),
+  tiers: z.array(EnhancementTierSchema).min(1),
+});
+
 export type HitShape = z.infer<typeof HitShapeSchema>;
 export type CcType = z.infer<typeof CcTypeSchema>;
 export type ProtectionType = z.infer<typeof ProtectionTypeSchema>;
@@ -139,3 +197,9 @@ export type SkillDef = z.infer<typeof SkillDefSchema>;
 export type MonsterAttack = z.infer<typeof MonsterAttackSchema>;
 export type MonsterDef = z.infer<typeof MonsterDefSchema>;
 export type Tuning = z.infer<typeof TuningSchema>;
+export type GearSlot = z.infer<typeof GearSlotSchema>;
+export type GearStats = z.infer<typeof GearStatsSchema>;
+export type ItemDef = z.infer<typeof ItemDefSchema>;
+export type DropTable = z.infer<typeof DropTableSchema>;
+export type EnhancementTier = z.infer<typeof EnhancementTierSchema>;
+export type EnhancementConfig = z.infer<typeof EnhancementConfigSchema>;

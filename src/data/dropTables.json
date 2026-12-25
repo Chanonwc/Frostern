@@ -1,0 +1,35 @@
+{
+  "drop_puglin_lv5": {
+    "silverMin": 180,
+    "silverMax": 420,
+    "entries": [
+      { "itemId": "trash_puglin_fang", "chance": 1.0, "min": 1, "max": 3 },
+      { "itemId": "hp_potion_medium", "chance": 0.2, "min": 1, "max": 1 },
+      { "itemId": "black_stone_armor", "chance": 0.14, "min": 1, "max": 1 },
+      { "itemId": "black_stone_weapon", "chance": 0.12, "min": 1, "max": 1 },
+      { "itemId": "sword_froststeel_t2", "chance": 0.03, "min": 1, "max": 1 }
+    ]
+  },
+  "drop_imp_elite_lv8": {
+    "silverMin": 1200,
+    "silverMax": 2400,
+    "entries": [
+      { "itemId": "trash_imp_horn", "chance": 1.0, "min": 2, "max": 5 },
+      { "itemId": "black_stone_weapon", "chance": 0.65, "min": 1, "max": 2 },
+      { "itemId": "black_stone_armor", "chance": 0.65, "min": 1, "max": 2 },
+      { "itemId": "armor_frostplate_t2", "chance": 0.22, "min": 1, "max": 1 },
+      { "itemId": "ring_frost_t2", "chance": 0.14, "min": 1, "max": 1 }
+    ]
+  },
+  "drop_frost_imp_lv14": {
+    "silverMin": 900,
+    "silverMax": 1800,
+    "entries": [
+      { "itemId": "trash_frost_core", "chance": 1.0, "min": 1, "max": 3 },
+      { "itemId": "black_stone_weapon", "chance": 0.35, "min": 1, "max": 2 },
+      { "itemId": "black_stone_armor", "chance": 0.35, "min": 1, "max": 2 },
+      { "itemId": "sword_froststeel_t2", "chance": 0.1, "min": 1, "max": 1 },
+      { "itemId": "ring_frost_t2", "chance": 0.08, "min": 1, "max": 1 }
+    ]
+  }
+}

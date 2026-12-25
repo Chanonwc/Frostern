@@ -7,6 +7,8 @@
     "radius": 0.65,
     "height": 2.1,
     "color": "#eab308",
+    "xp": 0,
+    "dropTable": null,
     "stats": {
       "maxHp": 999999,
       "ap": 0,
@@ -23,18 +25,20 @@
   },
   {
     "id": "test_mob_lv5",
-    "name": "Test Mob",
+    "name": "Puglin Scout",
     "level": 5,
     "tier": "normal",
     "radius": 0.6,
     "height": 1.85,
     "color": "#ef4444",
+    "xp": 140,
+    "dropTable": "drop_puglin_lv5",
     "stats": {
-      "maxHp": 2600,
-      "ap": 42,
-      "dp": 18,
-      "accuracy": 40,
-      "evasion": 10,
+      "maxHp": 2200,
+      "ap": 38,
+      "dp": 16,
+      "accuracy": 35,
+      "evasion": 8,
       "moveSpeed": 4.8
     },
     "aggroRadius": 13,
@@ -58,15 +62,17 @@
   },
   {
     "id": "test_elite_lv8",
-    "name": "Test Elite",
+    "name": "Imp Marauder",
     "level": 8,
     "tier": "elite",
     "radius": 0.95,
     "height": 2.6,
     "color": "#a855f7",
+    "xp": 620,
+    "dropTable": "drop_imp_elite_lv8",
     "stats": {
-      "maxHp": 8500,
-      "ap": 75,
+      "maxHp": 8200,
+      "ap": 72,
       "dp": 32,
       "accuracy": 55,
       "evasion": 15,
@@ -88,6 +94,43 @@
         "damagePct": 140,
         "cc": { "type": "knockdown", "duration": 1.2 },
         "knockback": 2.6
+      }
+    ]
+  },
+  {
+    "id": "frost_imp_lv14",
+    "name": "Frost Imp",
+    "level": 14,
+    "tier": "normal",
+    "radius": 0.72,
+    "height": 2.15,
+    "color": "#38bdf8",
+    "xp": 480,
+    "dropTable": "drop_frost_imp_lv14",
+    "stats": {
+      "maxHp": 5400,
+      "ap": 92,
+      "dp": 46,
+      "accuracy": 70,
+      "evasion": 22,
+      "moveSpeed": 5.3
+    },
+    "aggroRadius": 15,
+    "leashRadius": 42,
+    "packAlertRadius": 12,
+    "ccResist": 0.2,
+    "attacks": [
+      {
+        "id": "frost_claw",
+        "telegraph": 0.6,
+        "duration": 1.0,
+        "hitAt": 0.66,
+        "range": 2.8,
+        "cooldown": 2.0,
+        "shape": { "type": "arc", "radius": 3.2, "angleDeg": 130 },
+        "damagePct": 120,
+        "cc": { "type": "knockback", "duration": 0.45 },
+        "knockback": 1.8
       }
     ]
   }

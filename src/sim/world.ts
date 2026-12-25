@@ -5,9 +5,37 @@ import { createRng, type Rng } from '../core/rng';
 import { loadGameData, type GameData } from '../data';
 import { SpatialHash } from './spatialHash';
 import { tickMonstersAi } from './systems/ai';
+import {
+  createStarterInventory,
+  recalcPlayerStats,
+  useHpPotion,
+  type InventoryState,
+} from './systems/inventory';
 import { tickEntityStatesAndMovement } from './systems/movement';
+import {
+  createProgressionState,
+  grantXp,
+  rollAutoLoot,
+  type ProgressionState,
+} from './systems/progression';
 import { bufferPlayerInputs, tickPlayerSkills } from './systems/skills';
 import type { ComboTracker, DummyDpsTracker, Entity, PlayerIntent } from './types';
+
+export const TOWN_SPAWN = { x: 0, z: 12 };
+
+export interface TownNpc {
+  id: string;
+  name: string;
+  role: 'vendor' | 'blacksmith';
+  x: number;
+  z: number;
+  color: string;
+}
+
+export const TOWN_NPCS: TownNpc[] = [
+  { id: 'npc_vendor', name: 'Merchant (Shop [B])', role: 'vendor', x: -6, z: 12, color: '#eab308' },
+  { id: 'npc_blacksmith', name: 'Blacksmith (Enhance [N])', role: 'blacksmith', x: 6, z: 12, color: '#38bdf8' },
+];
 
 export class SimWorld {
   public readonly data: GameData;
@@ -17,6 +45,9 @@ export class SimWorld {
 
   public entities: Entity[] = [];
   public player: Entity;
+  public inventory: InventoryState;
+  public progression: ProgressionState;
+
   public simTime = 0;
   public tickCount = 0;
   public kills = 0;
@@ -25,11 +56,17 @@ export class SimWorld {
   public dummyDps: DummyDpsTracker = { recentDamage: [], dps: 0 };
 
   private nextEntityId = 1;
+  private processedDeaths = new Set<number>();
 
   constructor(seed = 1337, populateDefaultArena = true) {
     this.data = loadGameData();
     this.rng = createRng(seed);
+    this.inventory = createStarterInventory(this.data);
+    this.progression = createProgressionState(1);
     this.player = this.createPlayer(0, 0);
+    recalcPlayerStats(this.player, this.inventory, this.data);
+    this.player.stats.hp = this.player.stats.maxHp;
+    this.player.stats.sp = this.player.stats.maxSp;
     this.entities.push(this.player);
 
     if (populateDefaultArena) {
@@ -43,7 +80,7 @@ export class SimWorld {
       id: this.nextEntityId++,
       kind: 'player',
       name: 'Warrior',
-      level: 10,
+      level: 1,
       tier: 'player',
       color: '#3b82f6',
       pos: vec3(x, y, z),
@@ -57,16 +94,16 @@ export class SimWorld {
       team: 1,
       freezeTicks: 0,
       stats: {
-        hp: 2400,
-        maxHp: 2400,
-        sp: 200,
-        maxSp: 200,
+        hp: 1400,
+        maxHp: 1400,
+        sp: 140,
+        maxSp: 140,
         stamina: 120,
         maxStamina: 120,
-        ap: 145,
-        dp: 65,
-        accuracy: 85,
-        evasion: 25,
+        ap: 125,
+        dp: 74,
+        accuracy: 78,
+        evasion: 32,
         critRate: 0.32,
         moveSpeed: 6.4,
       },
@@ -160,26 +197,32 @@ export class SimWorld {
   }
 
   public setupDemoArena(): void {
-    // 1 Training Dummy straight ahead of player
+    // Training Dummy straight ahead
     this.spawnMonster('training_dummy', 0, -7);
 
-    // Pack 1: 7 normal mobs to the north-west
+    // Grind Spot 1 (NW): Lv.5 Puglin Scout pack (7 mobs)
     const pack1: [number, number][] = [
       [-14, -18], [-11, -20], [-16, -21], [-13, -23], [-17, -17], [-10, -17], [-15, -24],
     ];
     for (const [x, z] of pack1) this.spawnMonster('test_mob_lv5', x, z);
 
-    // Pack 2: 7 normal mobs + 1 elite to the north-east
+    // Grind Spot 2 (NE): Lv.5 Puglins + Lv.8 Imp Marauder Elite
     const pack2: [number, number][] = [
       [14, -20], [17, -22], [12, -23], [16, -18], [19, -20], [13, -26], [18, -25],
     ];
     for (const [x, z] of pack2) this.spawnMonster('test_mob_lv5', x, z);
     this.spawnMonster('test_elite_lv8', 16, -23);
+
+    // Grind Spot 3 (Far North): Lv.14 Frost Imp pack + Elite (high GS recommended)
+    const pack3: [number, number][] = [
+      [-4, -46], [0, -48], [4, -46], [-2, -52], [3, -51], [-6, -50],
+    ];
+    for (const [x, z] of pack3) this.spawnMonster('frost_imp_lv14', x, z);
+    this.spawnMonster('test_elite_lv8', 0, -54);
   }
 
   private buildIntent(input: InputFrame): PlayerIntent {
     const yaw = input.cameraYaw;
-    // Camera forward in XZ when looking along yaw
     const fwdX = -Math.sin(yaw);
     const fwdZ = -Math.cos(yaw);
     const rightX = Math.cos(yaw);
@@ -222,6 +265,24 @@ export class SimWorld {
     };
   }
 
+  private processMobDeaths(): void {
+    for (const e of this.entities) {
+      if (e.kind !== 'monster' || e.tier === 'dummy') continue;
+      if (e.combat.state === 'dead') {
+        if (!this.processedDeaths.has(e.id)) {
+          this.processedDeaths.add(e.id);
+          this.kills += 1;
+          if (e.monsterDef) {
+            grantXp(this.player, this.progression, this.inventory, e.monsterDef.xp, this.data, this.events);
+            rollAutoLoot(e.monsterDef, this.data, this.rng, this.inventory, this.events);
+          }
+        }
+      } else {
+        this.processedDeaths.delete(e.id);
+      }
+    }
+  }
+
   public tick(input: InputFrame, dt: number): void {
     this.simTime += dt;
     this.tickCount++;
@@ -234,22 +295,23 @@ export class SimWorld {
       }
     }
 
-    // Player respawn if dead (press R or auto after 3s)
+    // Player respawn at town_1 if dead
     if (this.player.combat.state === 'dead') {
       this.player.combat.stateTimer += dt;
       if (this.player.combat.stateTimer >= 3 || input.pressed.has('KeyR')) {
         this.player.stats.hp = this.player.stats.maxHp;
         this.player.stats.sp = this.player.stats.maxSp;
         this.player.stats.stamina = this.player.stats.maxStamina;
-        this.player.pos = vec3(0, getTerrainHeight(0, 0), 0);
+        this.player.pos = vec3(TOWN_SPAWN.x, getTerrainHeight(TOWN_SPAWN.x, TOWN_SPAWN.z), TOWN_SPAWN.z);
+        this.player.prevPos = { ...this.player.pos };
         this.player.combat.state = 'idle';
         this.player.combat.stateTimer = 0;
       }
     }
 
-    // Quick heal potion on Key1
-    if (input.pressed.has('Digit1') && this.player.combat.state !== 'dead') {
-      this.player.stats.hp = Math.min(this.player.stats.maxHp, this.player.stats.hp + 900);
+    // Use HP Potion from inventory on Digit1
+    if (input.pressed.has('Digit1')) {
+      useHpPotion(this.player, this.inventory, this.data);
     }
 
     const intent = this.buildIntent(input);
@@ -268,6 +330,9 @@ export class SimWorld {
       dt,
     );
 
+    // Process auto-loot + XP immediately on mob deaths
+    this.processMobDeaths();
+
     tickMonstersAi(
       this.entities,
       this.player,
@@ -278,6 +343,7 @@ export class SimWorld {
       this.combo,
       this.dummyDps,
       this.simTime,
+      this.tickCount,
       dt,
     );
 

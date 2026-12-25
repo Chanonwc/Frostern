@@ -19,6 +19,7 @@ export function tickMonstersAi(
   combo: ComboTracker,
   dummyDps: DummyDpsTracker,
   simTime: number,
+  tickCount: number,
   dt: number,
 ): void {
   for (const mob of entities) {
@@ -64,8 +65,9 @@ export function tickMonstersAi(
     const distToPlayer = distXZ(mob.pos, player.pos);
     const distToSpawn = distXZ(mob.pos, ai.spawnPos);
 
-    // Distance LOD: sleep beyond 150m
-    if (distToPlayer > 150) continue;
+    // M8 Performance LOD: sleep beyond 120m; throttle 50-120m to every 10 ticks
+    if (distToPlayer > 120) continue;
+    if (distToPlayer > 50 && (tickCount + mob.id) % 10 !== 0) continue;
 
     switch (ai.behavior) {
       case 'idle': {

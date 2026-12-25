@@ -4,31 +4,150 @@ import { InputManager } from './core/input';
 import { GameLoop } from './core/loop';
 import { getTerrainHeight } from './core/math';
 import { GameRenderer } from './render/renderer';
+import { clearLocalStorageSave, loadFromLocalStorage, saveToLocalStorage } from './save/save';
+import { attemptEnhance, repairGear, type EnhanceOutcome } from './sim/systems/enhancement';
+import {
+  addItem,
+  buyItem,
+  countItem,
+  equipItem,
+  recalcPlayerStats,
+  sellAllTrash,
+  sellSingleItem,
+  unequipItem,
+  useHpPotion,
+} from './sim/systems/inventory';
 import { SimWorld } from './sim/world';
-import { Hud, type HudSnapshot } from './ui/Hud';
+import { Hud, type HudSnapshot, type LootToast } from './ui/Hud';
+import { Modals, type ActiveModal, type ModalActions } from './ui/Modals';
 
 const canvasRoot = document.getElementById('canvas-root')!;
 const hudRoot = document.getElementById('hud-root')!;
 
 const world = new SimWorld(1337, true);
+loadFromLocalStorage(world);
+
 const input = new InputManager(canvasRoot);
 const renderer = new GameRenderer(canvasRoot);
 
 let showControls = true;
+let activeModal: ActiveModal = 'none';
+let selectedEnhanceUid: number | null = null;
+let lastEnhanceOutcome: EnhanceOutcome | null = null;
+let statusMsg: string | null = null;
+const lootToasts: LootToast[] = [];
+let nextToastId = 1;
+let autoSaveTimer = 0;
 
-// F3 toggles persistent hitbox visualization; H toggles controls panel; 5/6 switch player model
+function pushToast(text: string, rarity: LootToast['rarity']): void {
+  lootToasts.push({ id: nextToastId++, text, rarity, life: 4.0 });
+  if (lootToasts.length > 6) lootToasts.shift();
+}
+
+function setModal(m: ActiveModal): void {
+  activeModal = m;
+  statusMsg = null;
+  if (m !== 'none' && document.pointerLockElement) {
+    document.exitPointerLock();
+  }
+}
+
 window.addEventListener('keydown', (e) => {
   if (e.code === 'F3') {
     e.preventDefault();
     renderer.showHitboxes = !renderer.showHitboxes;
   } else if (e.code === 'KeyH') {
     showControls = !showControls;
+  } else if (e.code === 'KeyI') {
+    setModal(activeModal === 'inventory' ? 'none' : 'inventory');
+  } else if (e.code === 'KeyB') {
+    setModal(activeModal === 'shop' ? 'none' : 'shop');
+  } else if (e.code === 'KeyN') {
+    setModal(activeModal === 'enhance' ? 'none' : 'enhance');
+  } else if (e.code === 'Escape' && activeModal !== 'none') {
+    setModal('none');
   } else if (e.code === 'Digit5') {
     renderer.setPlayerModel('mixamo');
   } else if (e.code === 'Digit6') {
     renderer.setPlayerModel('capsule');
   }
 });
+
+const modalActions: ModalActions = {
+  close: () => setModal('none'),
+  setModal,
+  equip(uid) {
+    if (equipItem(world.inventory, uid, world.data)) {
+      recalcPlayerStats(world.player, world.inventory, world.data);
+      saveToLocalStorage(world);
+      statusMsg = 'สวมใส่อุปกรณ์แล้ว (อัปเดต AP/DP)';
+    }
+  },
+  unequip(slot) {
+    if (unequipItem(world.inventory, slot)) {
+      recalcPlayerStats(world.player, world.inventory, world.data);
+      saveToLocalStorage(world);
+      statusMsg = 'ถอดอุปกรณ์แล้ว';
+    }
+  },
+  usePotion() {
+    const healed = useHpPotion(world.player, world.inventory, world.data);
+    statusMsg = healed > 0 ? `ฟื้นฟู HP +${healed}` : 'HP เต็มแล้วหรือยาหมด';
+  },
+  sellAllTrash() {
+    const res = sellAllTrash(world.inventory, world.data);
+    if (res.silverEarned > 0) {
+      saveToLocalStorage(world);
+      statusMsg = `ขายของขยะ ${res.soldCount} ชิ้น ได้ +${res.silverEarned.toLocaleString()} Silver`;
+    }
+  },
+  sellItem(uid) {
+    const earned = sellSingleItem(world.inventory, uid, world.data);
+    if (earned > 0) {
+      saveToLocalStorage(world);
+      statusMsg = `ขายไอเทมได้ +${earned.toLocaleString()} Silver`;
+    }
+  },
+  buyItem(itemId, qty) {
+    const ok = buyItem(world.inventory, itemId, qty, world.data);
+    if (ok) {
+      saveToLocalStorage(world);
+      const def = world.data.itemById.get(itemId);
+      statusMsg = `ซื้อ ${def?.name ?? itemId} ×${qty} สำเร็จ`;
+    } else {
+      statusMsg = 'Silver ไม่พอ หรือกระเป๋าเต็ม';
+    }
+  },
+  selectEnhanceUid(uid) {
+    selectedEnhanceUid = uid;
+    lastEnhanceOutcome = null;
+  },
+  enhance(uid) {
+    const out = attemptEnhance(world.inventory, uid, world.data, world.rng);
+    lastEnhanceOutcome = out;
+    if (out.ok) {
+      recalcPlayerStats(world.player, world.inventory, world.data);
+      saveToLocalStorage(world);
+    }
+  },
+  repair(uid) {
+    const res = repairGear(world.inventory, uid, world.data.enhancement);
+    if (res.ok) {
+      saveToLocalStorage(world);
+      statusMsg = `ซ่อมอุปกรณ์เต็ม 100/100 (-${res.cost.toLocaleString()} Silver)`;
+    } else {
+      statusMsg = 'Silver ไม่พอซ่อม หรือ Durability เต็มแล้ว';
+    }
+  },
+  saveNow() {
+    saveToLocalStorage(world);
+    statusMsg = 'บันทึกเกมลง localStorage เรียบร้อย';
+  },
+  resetSave() {
+    clearLocalStorageSave();
+    window.location.reload();
+  },
+};
 
 function formatSkillKeyLabel(id: string): string {
   const map: Record<string, string> = {
@@ -61,18 +180,46 @@ let lastRenderTime = performance.now();
 const loop = new GameLoop(
   world.data.tuning.tickRate,
   (dt) => {
-    const frame = input.sample();
+    // Pause combat input when a modal window is open
+    const frame =
+      activeModal === 'none'
+        ? input.sample()
+        : {
+            held: new Set<string>(),
+            pressed: new Set<string>(),
+            cameraYaw: input.cameraYaw,
+            mouseDeltaX: 0,
+            mouseDeltaY: 0,
+            pointerLocked: false,
+          };
+
     world.tick(frame, dt);
     const events = world.events.drain();
     for (const ev of events) {
-      if (ev.type === 'mob_death') world.kills++;
+      if (ev.type === 'loot') {
+        pushToast(ev.text, ev.rarity);
+      } else if (ev.type === 'level_up') {
+        pushToast(`★ LEVEL UP! Lv.${ev.level}`, 'level');
+        saveToLocalStorage(world);
+      }
     }
     renderer.consumeEvents(events);
+
+    autoSaveTimer += dt;
+    if (autoSaveTimer >= 10) {
+      autoSaveTimer = 0;
+      saveToLocalStorage(world);
+    }
   },
   (alpha) => {
     const now = performance.now();
     const dtReal = Math.min((now - lastRenderTime) / 1000, 0.1);
     lastRenderTime = now;
+
+    for (let i = lootToasts.length - 1; i >= 0; i--) {
+      lootToasts[i].life -= dtReal;
+      if (lootToasts[i].life <= 0) lootToasts.splice(i, 1);
+    }
 
     const mobBars = renderer.render(world, alpha, input.cameraYaw, input.cameraPitch, dtReal);
 
@@ -97,6 +244,14 @@ const loop = new GameLoop(
       }));
 
     const snap: HudSnapshot = {
+      level: p.level,
+      xp: world.progression.xp,
+      xpToNext: world.progression.xpToNext,
+      ap: p.stats.ap,
+      dp: p.stats.dp,
+      silver: world.inventory.silver,
+      potionCount: countItem(world.inventory, 'hp_potion_medium'),
+      failstack: world.inventory.failstack,
       hp: p.stats.hp,
       maxHp: p.stats.maxHp,
       sp: p.stats.sp,
@@ -122,43 +277,63 @@ const loop = new GameLoop(
       loadingModelLabel: renderer.loadingModelLabel,
       cameraYaw: input.cameraYaw,
       minimapBlips,
+      lootToasts: [...lootToasts],
       skills,
       mobBars,
       floatingNumbers: renderer.floatingNumbers,
     };
 
-    render(<Hud snap={snap} />, hudRoot);
+    render(
+      <>
+        <Hud snap={snap} />
+        <Modals
+          active={activeModal}
+          inv={world.inventory}
+          data={world.data}
+          ap={p.stats.ap}
+          dp={p.stats.dp}
+          selectedEnhanceUid={selectedEnhanceUid}
+          lastEnhanceOutcome={lastEnhanceOutcome}
+          statusMsg={statusMsg}
+          actions={modalActions}
+        />
+      </>,
+      hudRoot,
+    );
   },
 );
 
 loop.start();
 
-// Dev API for automated browser verification & tuning
+// Dev API for automated verification & tuning
 declare global {
   interface Window {
     __game: {
       spawn: (defId: string, count?: number, opts?: { near?: 'player'; radius?: number }) => number;
+      give: (itemId: string, qty?: number) => boolean;
       teleport: (x: number, z: number) => void;
       setTimeScale: (scale: number) => void;
       toggleHitboxes: () => boolean;
       state: () => unknown;
       perf: () => { fps: number; simMs: number; drawCalls: number; entities: number };
-      triggerKey: (key: string, hold?: string[], ticks?: number) => void;
     };
   }
 }
 
 window.__game = {
   spawn(defId, count = 1, opts) {
-    const r = opts?.radius ?? 8;
+    const r = opts?.radius ?? 12;
     const cx = opts?.near === 'player' ? world.player.pos.x : 0;
-    const cz = opts?.near === 'player' ? world.player.pos.z - 8 : -16;
+    const cz = opts?.near === 'player' ? world.player.pos.z - 10 : -20;
     for (let i = 0; i < count; i++) {
       const a = (i / Math.max(1, count)) * Math.PI * 2;
-      const dist = 2.5 + (i % 4) * (r / 4);
+      const dist = 3 + (i % 5) * (r / 5);
       world.spawnMonster(defId, cx + Math.cos(a) * dist, cz + Math.sin(a) * dist);
     }
     return world.entities.length;
+  },
+  give(itemId, qty = 1) {
+    return Boolean(addItem(world.inventory, itemId, qty, world.data));
   },
   teleport(x, z) {
     world.player.pos.x = x;
@@ -175,16 +350,12 @@ window.__game = {
   },
   state() {
     return {
-      player: {
-        pos: world.player.pos,
-        hp: world.player.stats.hp,
-        stance: world.player.combat.stance,
-        state: world.player.combat.state,
-        skillId: world.player.combat.skillId,
-        protection: world.player.combat.protection,
-      },
-      combo: world.combo,
-      dummyDps: world.dummyDps.dps,
+      level: world.player.level,
+      xp: world.progression.xp,
+      ap: world.player.stats.ap,
+      dp: world.player.stats.dp,
+      silver: world.inventory.silver,
+      failstack: world.inventory.failstack,
       kills: world.kills,
       aliveEntities: world.entities.filter((e) => e.combat.state !== 'dead').length,
     };
@@ -196,26 +367,5 @@ window.__game = {
       drawCalls: renderer.getDrawCalls(),
       entities: world.entities.filter((e) => e.combat.state !== 'dead').length,
     };
-  },
-  triggerKey(key, hold = [], ticks = 1) {
-    const dt = 1 / world.data.tuning.tickRate;
-    for (let i = 0; i < ticks; i++) {
-      world.tick(
-        {
-          held: new Set([...hold, key]),
-          pressed: i === 0 ? new Set([key]) : new Set(),
-          cameraYaw: input.cameraYaw,
-          mouseDeltaX: 0,
-          mouseDeltaY: 0,
-          pointerLocked: true,
-        },
-        dt,
-      );
-      const events = world.events.drain();
-      for (const ev of events) {
-        if (ev.type === 'mob_death') world.kills++;
-      }
-      renderer.consumeEvents(events);
-    }
   },
 };

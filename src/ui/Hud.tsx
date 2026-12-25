@@ -8,7 +8,22 @@ export interface MinimapBlip {
   tier: 'normal' | 'elite' | 'dummy';
 }
 
+export interface LootToast {
+  id: number;
+  text: string;
+  rarity: 'silver' | 'common' | 'uncommon' | 'rare' | 'epic' | 'level';
+  life: number;
+}
+
 export interface HudSnapshot {
+  level: number;
+  xp: number;
+  xpToNext: number;
+  ap: number;
+  dp: number;
+  silver: number;
+  potionCount: number;
+  failstack: number;
   hp: number;
   maxHp: number;
   sp: number;
@@ -34,6 +49,7 @@ export interface HudSnapshot {
   loadingModelLabel: string | null;
   cameraYaw: number;
   minimapBlips: MinimapBlip[];
+  lootToasts: LootToast[];
   skills: { def: SkillDef; cd: number; keyLabel: string }[];
   mobBars: ScreenMobBar[];
   floatingNumbers: FloatingNumber[];
@@ -348,7 +364,7 @@ export function Hud({ snap }: { snap: HudSnapshot }) {
         <div style={{ display: 'flex', gap: '10px', alignItems: 'center', marginBottom: '8px' }}>
           <div class="level-crest">
             <span style={{ fontSize: '8px', color: '#94a3b8', letterSpacing: '0.5px', lineHeight: 1 }}>LV</span>
-            <span style={{ fontSize: '16px', fontWeight: 900, color: '#e5c784', lineHeight: 1.05 }}>10</span>
+            <span style={{ fontSize: '16px', fontWeight: 900, color: '#e5c784', lineHeight: 1.05 }}>{snap.level}</span>
           </div>
           <div style={{ flex: 1 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -370,7 +386,7 @@ export function Hud({ snap }: { snap: HudSnapshot }) {
               </span>
             </div>
             <div style={{ fontSize: '10px', color: '#94a3b8', marginTop: '2px' }}>
-              AP 145 · DP 65 · GS 210
+              AP {snap.ap} · DP {snap.dp} · GS <b style={{ color: '#e5c784' }}>{snap.ap + snap.dp}</b> · FS +{snap.failstack}
             </div>
           </div>
         </div>
@@ -398,8 +414,17 @@ export function Hud({ snap }: { snap: HudSnapshot }) {
           <span style={{ color: '#86efac', fontWeight: 700 }}>STAMINA</span>
           <span style={{ color: '#e2e8f0' }}>{Math.round(snap.stamina)} / {snap.maxStamina}</span>
         </div>
-        <div class="rpg-bar-track" style={{ height: '8px' }}>
+        <div class="rpg-bar-track" style={{ height: '8px', marginBottom: '5px' }}>
           <div class="rpg-bar-fill" style={{ width: `${stPct}%`, background: 'linear-gradient(90deg, #15803d 0%, #4ade80 100%)' }} />
+        </div>
+
+        {/* XP */}
+        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '9.5px', marginBottom: '2px', color: '#cbd5e1' }}>
+          <span style={{ color: '#e5c784', fontWeight: 700 }}>XP</span>
+          <span>{snap.xp} / {snap.xpToNext} ({Math.floor((snap.xp / Math.max(1, snap.xpToNext)) * 100)}%)</span>
+        </div>
+        <div class="rpg-bar-track" style={{ height: '6px' }}>
+          <div class="rpg-bar-fill" style={{ width: `${Math.min(100, (snap.xp / Math.max(1, snap.xpToNext)) * 100)}%`, background: 'linear-gradient(90deg, #b45309 0%, #facc15 100%)' }} />
         </div>
 
         {snap.protection !== 'none' && (
@@ -510,6 +535,7 @@ export function Hud({ snap }: { snap: HudSnapshot }) {
             <div><b>WASD</b> เดิน · <b>Shift+W</b> วิ่ง · <b>Shift+A/D/S</b> หลบ</div>
             <div><b>LMB×3</b> คอมโบ · <b>RMB/F</b> หนัก · <b>Shift+LMB/Q</b> AoE</div>
             <div><b>Shift+RMB/E</b> พุ่ง/ลอย · <b>C</b> สลับอาวุธ · <b>1</b> ฮีล</div>
+            <div style={{ color: '#fde68a' }}><b>I</b> กระเป๋า/เกียร์ · <b>B</b> ร้านค้า · <b>N</b> ตีบวก</div>
             <div style={{ color: '#94a3b8' }}><b>5</b> Mixamo · <b>6</b> Capsule · <b>F3</b> Hitbox</div>
           </div>
         )}
@@ -550,7 +576,7 @@ export function Hud({ snap }: { snap: HudSnapshot }) {
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
               <path d="M9 3H15M10 3V7L6 13.5C5.2 14.8 6.1 17 7.8 17H16.2C17.9 17 18.8 14.8 18 13.5L14 7V3" stroke="#fca5a5" strokeWidth="1.7" fill="rgba(239,68,68,0.28)" />
             </svg>
-            <div style={{ fontSize: '9px', color: '#fca5a5', fontWeight: 700 }}>HP Pot</div>
+            <div style={{ fontSize: '9px', color: '#fca5a5', fontWeight: 700 }}>Pot ×{snap.potionCount}</div>
           </div>
 
           {/* Active Stance Skills */}
@@ -602,6 +628,49 @@ export function Hud({ snap }: { snap: HudSnapshot }) {
             </svg>
             <div style={{ fontSize: '9px', color: '#bae6fd', fontWeight: 700 }}>Swap</div>
           </div>
+        </div>
+      </div>
+
+      {/* Bottom-Right: Silver + Auto-Loot Toast Feed */}
+      <div
+        style={{
+          position: 'fixed',
+          bottom: '14px',
+          right: '14px',
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'flex-end',
+          gap: '4px',
+        }}
+      >
+        {snap.lootToasts.map((t) => (
+          <div
+            key={t.id}
+            style={{
+              padding: '3px 9px',
+              background: 'rgba(8, 13, 22, 0.85)',
+              border: '1px solid rgba(186,230,253,0.25)',
+              borderRadius: '3px',
+              fontSize: '11px',
+              fontWeight: 700,
+              color:
+                t.rarity === 'level'
+                  ? '#fde047'
+                  : t.rarity === 'epic'
+                    ? '#c084fc'
+                    : t.rarity === 'rare'
+                      ? '#38bdf8'
+                      : t.rarity === 'silver'
+                        ? '#e5c784'
+                        : '#e2e8f0',
+              opacity: Math.min(1, t.life),
+            }}
+          >
+            {t.text}
+          </div>
+        ))}
+        <div class="frost-panel" style={{ padding: '6px 12px', fontSize: '12px', fontWeight: 800, color: '#e5c784' }}>
+          {snap.silver.toLocaleString()} Silver
         </div>
       </div>
 

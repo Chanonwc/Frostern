@@ -89,6 +89,7 @@ export function applyHitToTarget(
       entityId: target.id,
       pos: { ...target.pos },
       name: target.name,
+      defId: target.monsterDef?.id ?? '',
     });
     return;
   }

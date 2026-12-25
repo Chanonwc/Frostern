@@ -1,0 +1,27 @@
+{
+  "maxChance": 0.9,
+  "maxDurability": 100,
+  "repairSilverPerDurability": 300,
+  "tiers": [
+    { "targetLevel": 1, "label": "+1", "baseChance": 1.0, "perFailstack": 0.0, "failstackGain": 0, "durabilityLoss": 0, "downgradeOnFail": false },
+    { "targetLevel": 2, "label": "+2", "baseChance": 1.0, "perFailstack": 0.0, "failstackGain": 0, "durabilityLoss": 0, "downgradeOnFail": false },
+    { "targetLevel": 3, "label": "+3", "baseChance": 1.0, "perFailstack": 0.0, "failstackGain": 0, "durabilityLoss": 0, "downgradeOnFail": false },
+    { "targetLevel": 4, "label": "+4", "baseChance": 1.0, "perFailstack": 0.0, "failstackGain": 0, "durabilityLoss": 0, "downgradeOnFail": false },
+    { "targetLevel": 5, "label": "+5", "baseChance": 1.0, "perFailstack": 0.0, "failstackGain": 0, "durabilityLoss": 0, "downgradeOnFail": false },
+    { "targetLevel": 6, "label": "+6", "baseChance": 1.0, "perFailstack": 0.0, "failstackGain": 0, "durabilityLoss": 0, "downgradeOnFail": false },
+    { "targetLevel": 7, "label": "+7", "baseChance": 1.0, "perFailstack": 0.0, "failstackGain": 0, "durabilityLoss": 0, "downgradeOnFail": false },
+    { "targetLevel": 8, "label": "+8", "baseChance": 0.4, "perFailstack": 0.02, "failstackGain": 1, "durabilityLoss": 5, "downgradeOnFail": false },
+    { "targetLevel": 9, "label": "+9", "baseChance": 0.3, "perFailstack": 0.02, "failstackGain": 1, "durabilityLoss": 5, "downgradeOnFail": false },
+    { "targetLevel": 10, "label": "+10", "baseChance": 0.2, "perFailstack": 0.02, "failstackGain": 1, "durabilityLoss": 5, "downgradeOnFail": false },
+    { "targetLevel": 11, "label": "+11", "baseChance": 0.15, "perFailstack": 0.01, "failstackGain": 1, "durabilityLoss": 5, "downgradeOnFail": false },
+    { "targetLevel": 12, "label": "+12", "baseChance": 0.13, "perFailstack": 0.01, "failstackGain": 1, "durabilityLoss": 5, "downgradeOnFail": false },
+    { "targetLevel": 13, "label": "+13", "baseChance": 0.11, "perFailstack": 0.01, "failstackGain": 1, "durabilityLoss": 5, "downgradeOnFail": false },
+    { "targetLevel": 14, "label": "+14", "baseChance": 0.09, "perFailstack": 0.01, "failstackGain": 1, "durabilityLoss": 5, "downgradeOnFail": false },
+    { "targetLevel": 15, "label": "+15", "baseChance": 0.07, "perFailstack": 0.01, "failstackGain": 1, "durabilityLoss": 5, "downgradeOnFail": false },
+    { "targetLevel": 16, "label": "PRI (I)", "baseChance": 0.12, "perFailstack": 0.01, "failstackGain": 2, "durabilityLoss": 10, "downgradeOnFail": false },
+    { "targetLevel": 17, "label": "DUO (II)", "baseChance": 0.07, "perFailstack": 0.006, "failstackGain": 3, "durabilityLoss": 10, "downgradeOnFail": true },
+    { "targetLevel": 18, "label": "TRI (III)", "baseChance": 0.04, "perFailstack": 0.004, "failstackGain": 4, "durabilityLoss": 10, "downgradeOnFail": true },
+    { "targetLevel": 19, "label": "TET (IV)", "baseChance": 0.02, "perFailstack": 0.002, "failstackGain": 5, "durabilityLoss": 10, "downgradeOnFail": true },
+    { "targetLevel": 20, "label": "PEN (V)", "baseChance": 0.005, "perFailstack": 0.0005, "failstackGain": 6, "durabilityLoss": 10, "downgradeOnFail": true }
+  ]
+}

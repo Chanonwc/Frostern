@@ -57,6 +57,16 @@ export type GameEvent =
       entityId: number;
       pos: Vec3;
       name: string;
+      defId: string;
+    }
+  | {
+      type: 'loot';
+      text: string;
+      rarity: 'silver' | 'common' | 'uncommon' | 'rare' | 'epic';
+    }
+  | {
+      type: 'level_up';
+      level: number;
     };
 
 export class EventQueue {
