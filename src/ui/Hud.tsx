@@ -22,6 +22,8 @@ export interface HudSnapshot {
   entityCount: number;
   pointerLocked: boolean;
   showHitboxes: boolean;
+  activeModel: string;
+  loadingModelLabel: string | null;
   skills: { def: SkillDef; cd: number; keyLabel: string }[];
   mobBars: ScreenMobBar[];
   floatingNumbers: FloatingNumber[];
@@ -246,6 +248,7 @@ export function Hud({ snap }: { snap: HudSnapshot }) {
         <div><b>LMB×3</b> คอมโบฟัน · <b>RMB / F</b> สกิลหนัก</div>
         <div><b>Shift+LMB / Q</b> AoE กวาดฝูง · <b>Shift+RMB / E</b> พุ่ง/กระแทก</div>
         <div><b>C</b> สลับอาวุธ (ตัดท่าได้) · <b>1</b> ฮีล · <b>F3</b> โชว์ Hitbox</div>
+        <div><b>5</b> Mixamo (มีท่า!) · <b>6</b> Capsule · <b>7</b> Paladin · <b>8</b> Archer · <b>9</b> Priestess</div>
       </div>
 
       {/* Bottom-Center: Skill Bar */}
@@ -297,6 +300,25 @@ export function Hud({ snap }: { snap: HudSnapshot }) {
           </div>
         ))}
       </div>
+
+      {/* Loading model banner */}
+      {snap.loadingModelLabel && (
+        <div
+          class="panel"
+          style={{
+            position: 'fixed',
+            top: '112px',
+            left: '50%',
+            transform: 'translateX(-50%)',
+            padding: '7px 16px',
+            fontSize: '13px',
+            fontWeight: 700,
+            color: '#38bdf8',
+          }}
+        >
+          {snap.loadingModelLabel}
+        </div>
+      )}
 
       {/* Click-to-lock prompt */}
       {!snap.pointerLocked && (

@@ -3,5 +3,8 @@ dist/
 *.log
 *.mp4
 gameplay-analysis.md
+public/assets/angel_paladin_-_image_to_3d_-_snapshapy.glb
+public/assets/moonlit_temple_priestess_-_image_to_stl.glb
+public/assets/shrine_maiden_archer_-_image_to_3d_-_snapshapy.glb
 .DS_Store
 Thumbs.db

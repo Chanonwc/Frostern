@@ -14,11 +14,21 @@ const world = new SimWorld(1337, true);
 const input = new InputManager(canvasRoot);
 const renderer = new GameRenderer(canvasRoot);
 
-// F3 toggles persistent hitbox visualization
+// F3 toggles persistent hitbox visualization; 5/6/7/8/9 switch 3D player models
 window.addEventListener('keydown', (e) => {
   if (e.code === 'F3') {
     e.preventDefault();
     renderer.showHitboxes = !renderer.showHitboxes;
+  } else if (e.code === 'Digit5') {
+    renderer.setPlayerModel('mixamo');
+  } else if (e.code === 'Digit6') {
+    renderer.setPlayerModel('capsule');
+  } else if (e.code === 'Digit7') {
+    renderer.setPlayerModel('paladin');
+  } else if (e.code === 'Digit8') {
+    renderer.setPlayerModel('archer');
+  } else if (e.code === 'Digit9') {
+    renderer.setPlayerModel('priestess');
   }
 });
 
@@ -100,6 +110,8 @@ const loop = new GameLoop(
       entityCount: world.entities.filter((e) => e.combat.state !== 'dead').length,
       pointerLocked: input.pointerLocked,
       showHitboxes: renderer.showHitboxes,
+      activeModel: renderer.activePlayerModel,
+      loadingModelLabel: renderer.loadingModelLabel,
       skills,
       mobBars,
       floatingNumbers: renderer.floatingNumbers,

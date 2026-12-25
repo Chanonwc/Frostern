@@ -4,11 +4,21 @@ import { getTerrainHeight, lerp, lerpAngle } from '../core/math';
 import type { HitShape } from '../data/schemas';
 import type { Entity } from '../sim/types';
 import type { SimWorld } from '../sim/world';
+import { loadMixamoCharacter, type MixamoRigController } from './mixamoCharacter';
+import {
+  loadNormalizedGlb,
+  PLAYER_MODEL_CATALOG,
+  SWORD_MODEL_URL,
+  type PlayerModelKey,
+} from './modelLoader';
 
 interface EntityView {
   group: THREE.Group;
   body: THREE.Mesh;
   bodyMat: THREE.MeshStandardMaterial;
+  placeholderGroup?: THREE.Group;
+  customModelGroup?: THREE.Group;
+  mixamoRig?: MixamoRigController;
   mainWeapon?: THREE.Group;
   gsWeapon?: THREE.Group;
   baseColor: THREE.Color;
@@ -52,6 +62,9 @@ export class GameRenderer {
   public readonly scene: THREE.Scene;
   public readonly camera: THREE.PerspectiveCamera;
   public showHitboxes = false;
+  public activePlayerModel: PlayerModelKey = 'mixamo';
+  public loadingModelLabel: string | null = 'กำลังโหลด Mixamo Character...';
+  private playerId: number | null = null;
 
   private views = new Map<number, EntityView>();
   private floorEffects: FloorEffect[] = [];
@@ -180,15 +193,29 @@ export class GameRenderer {
     let gsWeapon: THREE.Group | undefined;
 
     if (e.kind === 'player') {
-      // Main stance: Sword + Shield
+      this.playerId = e.id;
+      const placeholderGroup = new THREE.Group();
+      placeholderGroup.add(body);
+      placeholderGroup.add(visor);
+
+      // Main stance: Sword + Shield (loads real 3D sword GLB into mainWeapon!)
       mainWeapon = new THREE.Group();
-      const sword = new THREE.Mesh(
+      const fallbackSword = new THREE.Mesh(
         new THREE.BoxGeometry(0.12, 1.35, 0.2),
         new THREE.MeshStandardMaterial({ color: '#38bdf8', emissive: '#0284c7', emissiveIntensity: 0.35 }),
       );
-      sword.position.set(0.68, 1.15, 0.45);
-      sword.rotation.x = 0.5;
-      mainWeapon.add(sword);
+      fallbackSword.position.set(0.68, 1.15, 0.45);
+      fallbackSword.rotation.x = 0.5;
+      mainWeapon.add(fallbackSword);
+
+      loadNormalizedGlb(SWORD_MODEL_URL, 1.45)
+        .then((swordGlb) => {
+          fallbackSword.visible = false;
+          swordGlb.position.set(0.68, 0.9, 0.45);
+          swordGlb.rotation.x = 0.55;
+          mainWeapon!.add(swordGlb);
+        })
+        .catch(() => {});
 
       const shield = new THREE.Mesh(
         new THREE.BoxGeometry(0.16, 0.95, 0.65),
@@ -196,7 +223,7 @@ export class GameRenderer {
       );
       shield.position.set(-0.62, 1.0, 0.35);
       mainWeapon.add(shield);
-      group.add(mainWeapon);
+      placeholderGroup.add(mainWeapon);
 
       // Secondary stance: Greatsword
       gsWeapon = new THREE.Group();
@@ -208,11 +235,87 @@ export class GameRenderer {
       gs.rotation.x = 0.42;
       gsWeapon.add(gs);
       gsWeapon.visible = false;
-      group.add(gsWeapon);
+      placeholderGroup.add(gsWeapon);
+
+      group.add(placeholderGroup);
+      const customModelGroup = new THREE.Group();
+      customModelGroup.visible = false;
+      group.add(customModelGroup);
+
+      this.scene.add(group);
+      const view: EntityView = {
+        group,
+        body,
+        bodyMat,
+        placeholderGroup,
+        customModelGroup,
+        mainWeapon,
+        gsWeapon,
+        baseColor,
+      };
+
+      // Auto-load Mixamo rigged character as default
+      loadMixamoCharacter()
+        .then((rig) => {
+          view.mixamoRig = rig;
+          if (this.activePlayerModel === 'mixamo') {
+            customModelGroup.clear();
+            customModelGroup.add(rig.root);
+            placeholderGroup.visible = false;
+            customModelGroup.visible = true;
+            this.loadingModelLabel = null;
+          }
+        })
+        .catch(() => {
+          this.activePlayerModel = 'capsule';
+          this.loadingModelLabel = null;
+        });
+
+      return view;
     }
 
     this.scene.add(group);
-    return { group, body, bodyMat, mainWeapon, gsWeapon, baseColor };
+    return { group, body, bodyMat, baseColor };
+  }
+
+  public setPlayerModel(key: PlayerModelKey): void {
+    this.activePlayerModel = key;
+    if (this.playerId == null) return;
+    const view = this.views.get(this.playerId);
+    if (!view || !view.placeholderGroup || !view.customModelGroup) return;
+
+    if (key === 'capsule') {
+      this.loadingModelLabel = null;
+      view.placeholderGroup.visible = true;
+      view.customModelGroup.visible = false;
+      return;
+    }
+
+    if (key === 'mixamo') {
+      if (view.mixamoRig) {
+        this.loadingModelLabel = null;
+        view.customModelGroup.clear();
+        view.customModelGroup.add(view.mixamoRig.root);
+        view.placeholderGroup.visible = false;
+        view.customModelGroup.visible = true;
+      }
+      return;
+    }
+
+    const entry = PLAYER_MODEL_CATALOG[key];
+    this.loadingModelLabel = `กำลังโหลด ${entry.label}...`;
+    loadNormalizedGlb(entry.url, entry.targetHeight)
+      .then((model) => {
+        if (this.activePlayerModel !== key) return;
+        view.customModelGroup!.clear();
+        view.customModelGroup!.add(model);
+        view.placeholderGroup!.visible = false;
+        view.customModelGroup!.visible = true;
+        this.loadingModelLabel = null;
+      })
+      .catch(() => {
+        this.loadingModelLabel = `โหลด ${entry.label} ไม่สำเร็จ`;
+      });
   }
 
   private createShapeMesh(shape: HitShape, color: string, opacity: number): { mesh: THREE.Mesh; mat: THREE.MeshBasicMaterial } {
@@ -399,7 +502,14 @@ export class GameRenderer {
         view.gsWeapon.visible = e.combat.stance === 'secondary';
       }
 
-      this.applyPose(view, e);
+      if (view.mixamoRig && this.activePlayerModel === 'mixamo' && view.customModelGroup?.visible) {
+        view.group.rotation.x = 0;
+        view.group.rotation.z = 0;
+        view.group.scale.set(1, 1, 1);
+        view.mixamoRig.update(dtReal, e.combat.pose, e.combat.state === 'sprint');
+      } else {
+        this.applyPose(view, e);
+      }
     }
 
     // Update floor effects

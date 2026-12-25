@@ -7,6 +7,7 @@ M0–M2 + Mini-M3 — Playable Combat & Mob Pack Demo (Verified)
 - รอผู้ใช้ลองเล่นเดโม่บน `http://127.0.0.1:5173` และให้ฟีดแบ็กเรื่อง combat feel
 
 ## Done (ใหม่สุดอยู่บน)
+- 2026-12-25 — เชื่อม Mixamo FBX animated character (`Sword And Shield Idle/Running/Running Slide/Slash`) + ดาบ 3D GLB + ตัวสลับโมเดล (`5`–`9`) และเก็บภาพ A-pose 3 มุมของตัวละครหลักไว้ใน `docs/references/`
 - 2026-12-24 — สร้างและทดสอบ Playable Combat Demo (M0–M2 + Mini-M3):
   - แยก `src/sim/` ออกจาก Three.js/DOM, fixed timestep 60 Hz, seeded RNG, Zod data validation
   - ระบบต่อสู้สไตล์ BDO: 12 สกิล (Main Sword+Shield 7 สกิล + AWK Greatsword 5 สกิล สลับด้วย `C` ตัดท่าได้), input buffer 0.2s, cancel windows, Super Armor / Forward Guard / Dodge i-frame, CC (Knockdown/Float/Stun/Knockback), Back/Down/Air Attack bonus
