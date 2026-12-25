@@ -248,7 +248,7 @@ export function Hud({ snap }: { snap: HudSnapshot }) {
         <div><b>LMB×3</b> คอมโบฟัน · <b>RMB / F</b> สกิลหนัก</div>
         <div><b>Shift+LMB / Q</b> AoE กวาดฝูง · <b>Shift+RMB / E</b> พุ่ง/กระแทก</div>
         <div><b>C</b> สลับอาวุธ (ตัดท่าได้) · <b>1</b> ฮีล · <b>F3</b> โชว์ Hitbox</div>
-        <div><b>5</b> Mixamo (มีท่า!) · <b>6</b> Capsule · <b>7</b> Paladin · <b>8</b> Archer · <b>9</b> Priestess</div>
+        <div><b>5</b> Mixamo (มีท่า) · <b>6</b> Capsule + ดาบ 3D</div>
       </div>
 
       {/* Bottom-Center: Skill Bar */}

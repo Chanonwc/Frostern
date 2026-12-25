@@ -5,12 +5,8 @@ import type { HitShape } from '../data/schemas';
 import type { Entity } from '../sim/types';
 import type { SimWorld } from '../sim/world';
 import { loadMixamoCharacter, type MixamoRigController } from './mixamoCharacter';
-import {
-  loadNormalizedGlb,
-  PLAYER_MODEL_CATALOG,
-  SWORD_MODEL_URL,
-  type PlayerModelKey,
-} from './modelLoader';
+import { createMobRig, type MobRigController } from './mobRig';
+import { loadNormalizedGlb, SWORD_MODEL_URL, type PlayerModelKey } from './modelLoader';
 
 interface EntityView {
   group: THREE.Group;
@@ -19,6 +15,7 @@ interface EntityView {
   placeholderGroup?: THREE.Group;
   customModelGroup?: THREE.Group;
   mixamoRig?: MixamoRigController;
+  mobRig?: MobRigController;
   mainWeapon?: THREE.Group;
   gsWeapon?: THREE.Group;
   baseColor: THREE.Color;
@@ -275,7 +272,21 @@ export class GameRenderer {
     }
 
     this.scene.add(group);
-    return { group, body, bodyMat, baseColor };
+    const view: EntityView = { group, body, bodyMat, baseColor };
+
+    if (e.kind === 'monster' && e.monsterDef && e.tier !== 'dummy') {
+      createMobRig(e.monsterDef.id)
+        .then((mobRig) => {
+          if (!mobRig) return;
+          view.mobRig = mobRig;
+          body.visible = false;
+          visor.visible = false;
+          group.add(mobRig.root);
+        })
+        .catch(() => {});
+    }
+
+    return view;
   }
 
   public setPlayerModel(key: PlayerModelKey): void {
@@ -301,21 +312,6 @@ export class GameRenderer {
       }
       return;
     }
-
-    const entry = PLAYER_MODEL_CATALOG[key];
-    this.loadingModelLabel = `กำลังโหลด ${entry.label}...`;
-    loadNormalizedGlb(entry.url, entry.targetHeight)
-      .then((model) => {
-        if (this.activePlayerModel !== key) return;
-        view.customModelGroup!.clear();
-        view.customModelGroup!.add(model);
-        view.placeholderGroup!.visible = false;
-        view.customModelGroup!.visible = true;
-        this.loadingModelLabel = null;
-      })
-      .catch(() => {
-        this.loadingModelLabel = `โหลด ${entry.label} ไม่สำเร็จ`;
-      });
   }
 
   private createShapeMesh(shape: HitShape, color: string, opacity: number): { mesh: THREE.Mesh; mat: THREE.MeshBasicMaterial } {
@@ -507,6 +503,28 @@ export class GameRenderer {
         view.group.rotation.z = 0;
         view.group.scale.set(1, 1, 1);
         view.mixamoRig.update(dtReal, e.combat.pose, e.combat.state === 'sprint');
+      } else if (view.mobRig) {
+        view.group.rotation.x = e.combat.pose === 'knockdown' ? -Math.PI * 0.48 : 0;
+        view.group.rotation.z = 0;
+        view.group.scale.set(1, 1, 1);
+        if (e.combat.pose === 'knockdown') {
+          view.group.position.y += 0.32;
+        }
+        view.mobRig.update(dtReal, e.combat.pose);
+        // Hit flash & telegraph glow on cloned mob materials
+        for (let mi = 0; mi < view.mobRig.materials.length; mi++) {
+          const mat = view.mobRig.materials[mi];
+          if (e.combat.flashTicks > 0) {
+            mat.emissive.set('#ffffff');
+            mat.emissiveIntensity = 0.65;
+          } else if (e.combat.pose === 'telegraph') {
+            mat.emissive.set('#ea580c');
+            mat.emissiveIntensity = 0.5;
+          } else {
+            mat.emissive.set('#000000');
+            mat.emissiveIntensity = 0;
+          }
+        }
       } else {
         this.applyPose(view, e);
       }

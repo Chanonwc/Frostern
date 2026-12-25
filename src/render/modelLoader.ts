@@ -1,28 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 
-export type PlayerModelKey = 'mixamo' | 'capsule' | 'paladin' | 'archer' | 'priestess';
-
-export const PLAYER_MODEL_CATALOG: Record<
-  Exclude<PlayerModelKey, 'capsule' | 'mixamo'>,
-  { label: string; url: string; targetHeight: number }
-> = {
-  paladin: {
-    label: 'Paladin (ดาบ+โล่)',
-    url: '/assets/angel_paladin_-_image_to_3d_-_snapshapy.glb',
-    targetHeight: 1.9,
-  },
-  archer: {
-    label: 'Archer (ธนู)',
-    url: '/assets/shrine_maiden_archer_-_image_to_3d_-_snapshapy.glb',
-    targetHeight: 1.85,
-  },
-  priestess: {
-    label: 'Priestess (คทา)',
-    url: '/assets/moonlit_temple_priestess_-_image_to_stl.glb',
-    targetHeight: 1.85,
-  },
-};
+export type PlayerModelKey = 'mixamo' | 'capsule';
 
 export const SWORD_MODEL_URL = '/assets/twitter_100_follower_giveaway_sword_model.glb';
 
@@ -50,7 +29,6 @@ export function loadNormalizedGlb(url: string, targetHeight: number): Promise<TH
           }
         });
 
-        // Compute bounding box to normalize height and center on ground
         const box = new THREE.Box3().setFromObject(root);
         const size = new THREE.Vector3();
         const center = new THREE.Vector3();
