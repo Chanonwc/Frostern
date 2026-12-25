@@ -254,7 +254,19 @@ export function computeGearStats(inv: InventoryState, data: GameData): GearStats
   return total;
 }
 
-export function recalcPlayerStats(player: Entity, inv: InventoryState, data: GameData): void {
+export interface StatBuffBonus {
+  ap: number;
+  dp: number;
+  critRate: number;
+  moveSpeedPct: number;
+}
+
+export function recalcPlayerStats(
+  player: Entity,
+  inv: InventoryState,
+  data: GameData,
+  buffs: readonly StatBuffBonus[] = [],
+): void {
   const gear = computeGearStats(inv, data);
   const lv = player.level;
   const newMaxHp = 1400 + (lv - 1) * 140;
@@ -265,9 +277,22 @@ export function recalcPlayerStats(player: Entity, inv: InventoryState, data: Gam
   player.stats.maxSp = newMaxSp;
   player.stats.sp = Math.min(player.stats.sp, newMaxSp);
 
-  // Base character stats + gear (BDO-style: AP/DP primarily from gear)
-  player.stats.ap = 65 + gear.ap;
-  player.stats.dp = 10 + gear.dp;
+  let buffAp = 0;
+  let buffDp = 0;
+  let buffCrit = 0;
+  let buffMovePct = 0;
+  for (const b of buffs) {
+    buffAp += b.ap;
+    buffDp += b.dp;
+    buffCrit += b.critRate;
+    buffMovePct += b.moveSpeedPct;
+  }
+
+  // Base character stats + gear + food buffs (BDO-style: AP/DP primarily from gear)
+  player.stats.ap = 65 + gear.ap + buffAp;
+  player.stats.dp = 10 + gear.dp + buffDp;
   player.stats.accuracy = 50 + gear.accuracy;
   player.stats.evasion = 10 + gear.evasion;
+  player.stats.critRate = 0.32 + buffCrit;
+  player.stats.moveSpeed = Number((6.4 * (1 + buffMovePct)).toFixed(2));
 }

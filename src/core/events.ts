@@ -1,4 +1,4 @@
-import type { CcType, HitShape } from '../data/schemas';
+import type { CcType, HitShape, LifeSkillId } from '../data/schemas';
 import type { Vec3 } from './math';
 
 export type AttackTag = 'crit' | 'back' | 'down' | 'air' | 'guarded' | 'miss';
@@ -67,6 +67,17 @@ export type GameEvent =
   | {
       type: 'level_up';
       level: number;
+    }
+  | {
+      type: 'life_level_up';
+      skill: LifeSkillId;
+      level: number;
+      rank: string;
+    }
+  | {
+      type: 'notice';
+      text: string;
+      tone: 'info' | 'warn' | 'good';
     };
 
 export class EventQueue {

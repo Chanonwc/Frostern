@@ -1,6 +1,13 @@
-import type { GearSlot } from '../data/schemas';
+import type { GearSlot, LifeSkillId } from '../data/schemas';
 import { getTerrainHeight, vec3 } from '../core/math';
 import { GEAR_SLOTS, recalcPlayerStats, type InventoryItem } from '../sim/systems/inventory';
+import {
+  applyOfflineEnergyRegen,
+  LIFE_SKILL_IDS,
+  lifeXpRequired,
+  type ActiveBuff,
+  type LifeSkillProgress,
+} from '../sim/systems/lifeskills';
 import { xpRequiredForLevel } from '../sim/systems/progression';
 import type { SimWorld } from '../sim/world';
 
@@ -27,6 +34,12 @@ export interface SavePayloadV1 {
     items: InventoryItem[];
     equipped: Partial<Record<GearSlot, InventoryItem>>;
   };
+  life?: {
+    energy: number;
+    energyRegenTimer: number;
+    skills: Record<LifeSkillId, LifeSkillProgress>;
+    buffs: ActiveBuff[];
+  };
 }
 
 export function serializeWorld(world: SimWorld): string {
@@ -51,6 +64,14 @@ export function serializeWorld(world: SimWorld): string {
       equipped: Object.fromEntries(
         GEAR_SLOTS.filter((s) => world.inventory.equipped[s]).map((s) => [s, { ...world.inventory.equipped[s]! }]),
       ),
+    },
+    life: {
+      energy: world.life.energy,
+      energyRegenTimer: Number(world.life.energyRegenTimer.toFixed(2)),
+      skills: Object.fromEntries(
+        LIFE_SKILL_IDS.map((id) => [id, { ...world.life.skills[id] }]),
+      ) as Record<LifeSkillId, LifeSkillProgress>,
+      buffs: world.life.buffs.map((b) => ({ ...b })),
     },
   };
   return JSON.stringify(payload);
@@ -86,7 +107,34 @@ export function deserializeIntoWorld(world: SimWorld, raw: string): boolean {
       }
     }
 
-    recalcPlayerStats(world.player, world.inventory, world.data);
+    if (parsed.life) {
+      world.life.energy = Math.max(0, Math.min(world.life.maxEnergy, Math.floor(parsed.life.energy ?? world.life.maxEnergy)));
+      world.life.energyRegenTimer = Math.max(0, parsed.life.energyRegenTimer ?? 0);
+      if (parsed.life.skills) {
+        for (const id of LIFE_SKILL_IDS) {
+          const s = parsed.life.skills[id];
+          if (s) {
+            const lv = Math.max(1, Math.min(world.data.life.skillLevels.maxLevel, Math.floor(s.level ?? 1)));
+            world.life.skills[id] = {
+              level: lv,
+              xp: Math.max(0, Math.floor(s.xp ?? 0)),
+              xpToNext: lifeXpRequired(lv, world.data.life),
+            };
+          }
+        }
+      }
+      if (Array.isArray(parsed.life.buffs)) {
+        world.life.buffs = parsed.life.buffs
+          .filter((b) => b && b.remainingSec > 0 && world.data.itemById.has(b.itemId))
+          .map((b) => ({ ...b }));
+      }
+      if (typeof parsed.savedAt === 'number' && parsed.savedAt > 0) {
+        const offlineSec = Math.max(0, (Date.now() - parsed.savedAt) / 1000);
+        applyOfflineEnergyRegen(world.life, offlineSec, world.data.life);
+      }
+    }
+
+    recalcPlayerStats(world.player, world.inventory, world.data, world.life.buffs);
     world.player.stats.hp = Math.min(world.player.stats.maxHp, Math.max(1, parsed.player.hp ?? world.player.stats.maxHp));
     world.player.stats.sp = Math.min(world.player.stats.maxSp, Math.max(0, parsed.player.sp ?? world.player.stats.maxSp));
 

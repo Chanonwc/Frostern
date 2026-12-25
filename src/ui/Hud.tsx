@@ -1,11 +1,18 @@
 import type { SkillDef } from '../data/schemas';
 import type { FloatingNumber, ScreenMobBar } from '../render/renderer';
+import type {
+  ActiveBuff,
+  CraftQueue,
+  FishingState,
+  GatherAction,
+  NearbyPrompt,
+} from '../sim/systems/lifeskills';
 
 export interface MinimapBlip {
-  id: number;
+  id: string | number;
   dx: number;
   dz: number;
-  tier: 'normal' | 'elite' | 'dummy';
+  tier: 'normal' | 'elite' | 'dummy' | 'gather' | 'fish' | 'cook';
 }
 
 export interface LootToast {
@@ -23,7 +30,15 @@ export interface HudSnapshot {
   dp: number;
   silver: number;
   potionCount: number;
+  foodCount: number;
   failstack: number;
+  energy: number;
+  maxEnergy: number;
+  buffs: ActiveBuff[];
+  nearbyPrompt: NearbyPrompt | null;
+  gathering: GatherAction | null;
+  crafting: CraftQueue | null;
+  fishing: FishingState;
   hp: number;
   maxHp: number;
   sp: number;
@@ -216,6 +231,15 @@ function CircularMinimap({ blips, cameraYaw }: { blips: MinimapBlip[]; cameraYaw
             if (b.tier === 'elite') {
               return <circle key={b.id} cx={sx} cy={sy} r="4.5" fill="#c084fc" stroke="#fff" strokeWidth="1" />;
             }
+            if (b.tier === 'gather') {
+              return <circle key={b.id} cx={sx} cy={sy} r="2.6" fill="#4ade80" />;
+            }
+            if (b.tier === 'fish') {
+              return <circle key={b.id} cx={sx} cy={sy} r="4" fill="#38bdf8" stroke="#bae6fd" strokeWidth="1" />;
+            }
+            if (b.tier === 'cook') {
+              return <rect key={b.id} x={sx - 2.5} y={sy - 2.5} width="5" height="5" fill="#fb923c" />;
+            }
             return <circle key={b.id} cx={sx} cy={sy} r="2.8" fill="#ef4444" />;
           })}
           <g transform={`translate(${r}, ${r}) rotate(${arrowDeg})`}>
@@ -335,7 +359,7 @@ export function Hud({ snap }: { snap: HudSnapshot }) {
           </span>
         </div>
         <div style={{ fontSize: '10.5px', color: '#e2e8f0', marginBottom: '5px' }}>
-          AP <b>{snap.ap}</b> · DP <b>{snap.dp}</b> · GS <b style={{ color: '#e5c47a' }}>{snap.ap + snap.dp}</b> · FS <b style={{ color: '#fb923c' }}>+{snap.failstack}</b>
+          AP <b>{snap.ap}</b> · DP <b>{snap.dp}</b> · GS <b style={{ color: '#e5c47a' }}>{snap.ap + snap.dp}</b> · FS <b style={{ color: '#fb923c' }}>+{snap.failstack}</b> · EN <b style={{ color: '#4ade80' }}>{snap.energy}/{snap.maxEnergy}</b>
         </div>
 
         {/* Slim Textured XP Bar */}
@@ -346,6 +370,30 @@ export function Hud({ snap }: { snap: HudSnapshot }) {
           <span>XP {xpPct.toFixed(0)}%</span>
           <span>{snap.xp} / {snap.xpToNext}</span>
         </div>
+
+        {snap.buffs.length > 0 && (
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px', marginTop: '6px' }}>
+            {snap.buffs.map((b) => {
+              const mins = Math.floor(b.remainingSec / 60);
+              const secs = Math.floor(b.remainingSec % 60).toString().padStart(2, '0');
+              return (
+                <div
+                  key={b.group}
+                  style={{
+                    fontSize: '10px',
+                    padding: '2px 7px',
+                    background: 'rgba(20, 45, 28, 0.85)',
+                    border: '1px solid rgba(74, 222, 128, 0.55)',
+                    borderRadius: '3px',
+                    color: '#bbf7d0',
+                  }}
+                >
+                  🍲 {b.name} ({mins}:{secs})
+                </div>
+              );
+            })}
+          </div>
+        )}
 
         {snap.protection !== 'none' && (
           <div
@@ -410,11 +458,11 @@ export function Hud({ snap }: { snap: HudSnapshot }) {
         }}
       >
         <div style={{ color: '#e5c47a', fontWeight: 700 }}>
-          [H] {snap.showControls ? 'ซ่อนปุ่ม' : 'ดูปุ่มควบคุม'} · [I] กระเป๋า · [B] ร้านค้า · [N] ตีบวก
+          [H] {snap.showControls ? 'ซ่อนปุ่ม' : 'ดูปุ่มควบคุม'} · [I] กระเป๋า · [B] ร้านค้า · [N] ตีบวก · [L] Life Skill
         </div>
         {snap.showControls && (
           <div style={{ opacity: 0.88 }}>
-            <div>WASD เดิน · Shift+W วิ่ง · Shift+A/D/S หลบ · Ctrl ปลดเมาส์</div>
+            <div>WASD เดิน · Shift+W วิ่ง · Shift+A/D/S หลบ · [R] เก็บของ/ตกปลา · Ctrl ปลดเมาส์</div>
             <div>LMB×3 คอมโบ · RMB/F หนัก · Shift+LMB/Q AoE · Shift+RMB/E พุ่ง · C สลับ</div>
           </div>
         )}
@@ -449,6 +497,11 @@ export function Hud({ snap }: { snap: HudSnapshot }) {
               <span class="keycap">1</span>
               <div style={{ fontSize: '10px', fontWeight: 800, color: '#fca5a5' }}>Pot</div>
               <div style={{ fontSize: '9px', color: '#e2e8f0' }}>×{snap.potionCount}</div>
+            </div>
+            <div class="skill-slot" style={{ width: '50px', height: '50px', borderColor: '#16a34a' }}>
+              <span class="keycap">2</span>
+              <div style={{ fontSize: '10px', fontWeight: 800, color: '#86efac' }}>Food</div>
+              <div style={{ fontSize: '9px', color: '#e2e8f0' }}>×{snap.foodCount}</div>
             </div>
 
             {snap.skills.map(({ def, cd, keyLabel }) => (
@@ -545,6 +598,147 @@ export function Hud({ snap }: { snap: HudSnapshot }) {
           }}
         >
           {snap.loadingModelLabel}
+        </div>
+      )}
+
+      {/* Life Skill Center-Bottom Overlay: Nearby Prompt, Gathering, Crafting, Fishing Minigame */}
+      {(snap.nearbyPrompt || snap.gathering || snap.crafting || snap.fishing.phase !== 'idle') && (
+        <div
+          style={{
+            position: 'fixed',
+            bottom: '132px',
+            left: '50%',
+            transform: 'translateX(-50%)',
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            gap: '6px',
+            minWidth: '280px',
+          }}
+        >
+          {snap.fishing.phase !== 'idle' && (
+            <div
+              style={{
+                width: '320px',
+                padding: '10px 14px',
+                background: 'rgba(8, 15, 26, 0.9)',
+                border: '1px solid rgba(56, 189, 248, 0.65)',
+                borderRadius: '6px',
+                textAlign: 'center',
+              }}
+            >
+              {snap.fishing.phase === 'waiting' && (
+                <div style={{ fontSize: '12px', color: '#bae6fd', fontWeight: 700 }}>
+                  🎣 กำลังรอปลากินเบ็ดที่ {snap.fishing.spotName}... (ขยับตัวเพื่อยกเลิก)
+                </div>
+              )}
+              {snap.fishing.phase === 'minigame' && (
+                <>
+                  <div style={{ fontSize: '12px', color: '#fde047', fontWeight: 800, marginBottom: '6px' }}>
+                    🐟 ปลากินเบ็ด! กด [Space] หรือ [R] ในแถบสีเขียว!
+                  </div>
+                  <div
+                    style={{
+                      position: 'relative',
+                      height: '18px',
+                      background: '#0f172a',
+                      border: '1px solid #475569',
+                      borderRadius: '4px',
+                      overflow: 'hidden',
+                    }}
+                  >
+                    <div
+                      style={{
+                        position: 'absolute',
+                        top: 0,
+                        bottom: 0,
+                        left: `${snap.fishing.zoneStart * 100}%`,
+                        width: `${(snap.fishing.zoneEnd - snap.fishing.zoneStart) * 100}%`,
+                        background: 'rgba(34, 197, 94, 0.55)',
+                      }}
+                    />
+                    <div
+                      style={{
+                        position: 'absolute',
+                        top: 0,
+                        bottom: 0,
+                        left: `${snap.fishing.perfectStart * 100}%`,
+                        width: `${(snap.fishing.perfectEnd - snap.fishing.perfectStart) * 100}%`,
+                        background: 'rgba(250, 204, 21, 0.85)',
+                      }}
+                    />
+                    <div
+                      style={{
+                        position: 'absolute',
+                        top: 0,
+                        bottom: 0,
+                        left: `${snap.fishing.cursor * 100}%`,
+                        width: '4px',
+                        transform: 'translateX(-50%)',
+                        background: '#ffffff',
+                        boxShadow: '0 0 8px #fff',
+                      }}
+                    />
+                  </div>
+                </>
+              )}
+              {snap.fishing.phase === 'result' && (
+                <div
+                  style={{
+                    fontSize: '13px',
+                    fontWeight: 800,
+                    color: snap.fishing.lastOutcome === 'miss' ? '#f87171' : '#86efac',
+                  }}
+                >
+                  {snap.fishing.lastOutcome === 'perfect'
+                    ? `★ PERFECT! ตกได้ ${snap.fishing.lastCatchName}`
+                    : snap.fishing.lastOutcome === 'good'
+                      ? `✓ ตกได้ ${snap.fishing.lastCatchName}`
+                      : '✗ ปลาหลุดไป!'}
+                </div>
+              )}
+            </div>
+          )}
+
+          {snap.gathering && (
+            <div style={{ width: '280px', padding: '8px 12px', background: 'rgba(10, 18, 14, 0.88)', border: '1px solid rgba(74, 222, 128, 0.55)', borderRadius: '6px' }}>
+              <div style={{ fontSize: '11px', fontWeight: 700, color: '#86efac', marginBottom: '4px', display: 'flex', justifyContent: 'space-between' }}>
+                <span>กำลังเก็บ {snap.gathering.nodeName}</span>
+                <span>{Math.min(100, Math.round((snap.gathering.elapsed / snap.gathering.duration) * 100))}%</span>
+              </div>
+              <div class="rpg-bar-track" style={{ height: '7px' }}>
+                <div class="rpg-bar-fill-tex rpg-bar-fill-st" style={{ width: `${Math.min(100, (snap.gathering.elapsed / snap.gathering.duration) * 100)}%` }} />
+              </div>
+            </div>
+          )}
+
+          {snap.crafting && (
+            <div style={{ width: '280px', padding: '8px 12px', background: 'rgba(20, 14, 8, 0.88)', border: '1px solid rgba(251, 191, 36, 0.55)', borderRadius: '6px' }}>
+              <div style={{ fontSize: '11px', fontWeight: 700, color: '#fde68a', marginBottom: '4px', display: 'flex', justifyContent: 'space-between' }}>
+                <span>กำลังคราฟ {snap.crafting.recipeName}</span>
+                <span>เหลือ {snap.crafting.remainingCount}/{snap.crafting.totalCount}</span>
+              </div>
+              <div class="rpg-bar-track" style={{ height: '7px' }}>
+                <div class="rpg-bar-fill-tex rpg-bar-fill-xp" style={{ width: `${Math.min(100, (snap.crafting.elapsed / snap.crafting.duration) * 100)}%` }} />
+              </div>
+            </div>
+          )}
+
+          {snap.nearbyPrompt && snap.fishing.phase === 'idle' && !snap.gathering && (
+            <div
+              style={{
+                padding: '5px 14px',
+                background: 'rgba(12, 10, 9, 0.84)',
+                border: '1px solid rgba(229, 196, 122, 0.6)',
+                borderRadius: '5px',
+                fontSize: '11.5px',
+                color: '#f3e3be',
+                textAlign: 'center',
+              }}
+            >
+              <b style={{ color: '#4ade80' }}>{snap.nearbyPrompt.name}</b> · {snap.nearbyPrompt.hint}
+            </div>
+          )}
         </div>
       )}
 

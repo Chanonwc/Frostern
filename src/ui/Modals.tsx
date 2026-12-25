@@ -15,8 +15,10 @@ import {
   type InventoryItem,
   type InventoryState,
 } from '../sim/systems/inventory';
+import type { LifeSkillsState } from '../sim/systems/lifeskills';
+import { LifeSkillTab } from './LifeSkillModal';
 
-export type ActiveModal = 'none' | 'inventory' | 'shop' | 'enhance';
+export type ActiveModal = 'none' | 'inventory' | 'shop' | 'enhance' | 'life';
 
 export interface ModalActions {
   close: () => void;
@@ -24,6 +26,9 @@ export interface ModalActions {
   equip: (uid: number) => void;
   unequip: (slot: GearSlot) => void;
   usePotion: () => void;
+  eatFood: (itemId: string) => void;
+  startCraft: (recipeId: string, count: number) => void;
+  cancelCraft: () => void;
   sellAllTrash: () => void;
   sellItem: (uid: number) => void;
   buyItem: (itemId: string, qty: number) => void;
@@ -44,6 +49,8 @@ const RARITY_COLOR: Record<string, string> = {
 export function Modals({
   active,
   inv,
+  life,
+  nearCookStation,
   data,
   ap,
   dp,
@@ -54,6 +61,8 @@ export function Modals({
 }: {
   active: ActiveModal;
   inv: InventoryState;
+  life: LifeSkillsState;
+  nearCookStation: boolean;
   data: GameData;
   ap: number;
   dp: number;
@@ -137,6 +146,9 @@ export function Modals({
             </button>
             <button class={btnClass} style={{ opacity: active === 'enhance' ? 1 : 0.72 }} onClick={() => actions.setModal('enhance')}>
               ตีบวก & ซ่อม [N]
+            </button>
+            <button class={btnClass} style={{ opacity: active === 'life' ? 1 : 0.72 }} onClick={() => actions.setModal('life')}>
+              Life Skill [L]
             </button>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
@@ -244,6 +256,9 @@ export function Modals({
                       )}
                       {def.category === 'consumable' && (
                         <button class={btnClass} onClick={actions.usePotion}>ใช้</button>
+                      )}
+                      {def.category === 'food' && (
+                        <button class={btnClass} onClick={() => actions.eatFood(def.id)}>กิน</button>
                       )}
                       <button class={btnClass} onClick={() => actions.sellItem(it.uid)}>ขาย</button>
                     </div>
@@ -412,6 +427,18 @@ export function Modals({
               )}
             </div>
           </div>
+        )}
+
+        {/* LIFE SKILLS TAB (M6) */}
+        {active === 'life' && (
+          <LifeSkillTab
+            life={life}
+            inv={inv}
+            data={data}
+            nearCookStation={nearCookStation}
+            onStartCraft={actions.startCraft}
+            onCancelCraft={actions.cancelCraft}
+          />
         )}
       </div>
     </div>

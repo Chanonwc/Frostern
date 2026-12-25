@@ -1,0 +1,128 @@
+{
+  "energy": { "max": 100, "regenIntervalSec": 180 },
+  "interactRange": 2.8,
+  "stationRange": 4.5,
+  "skillLevels": { "xpBase": 60, "xpExponent": 1.45, "maxLevel": 50, "rareBonusPerLevel": 0.004 },
+  "ranks": [
+    { "name": "Beginner", "minLevel": 1 },
+    { "name": "Apprentice", "minLevel": 11 },
+    { "name": "Skilled", "minLevel": 21 },
+    { "name": "Professional", "minLevel": 31 },
+    { "name": "Artisan", "minLevel": 41 },
+    { "name": "Master", "minLevel": 50 }
+  ],
+  "gatherNodes": [
+    {
+      "id": "ore_t1_a", "name": "Iron Ore Vein", "kind": "ore", "x": 14, "z": 16,
+      "gatherSec": 3.0, "energyCost": 5, "respawnSec": 45, "xp": 12,
+      "yields": [
+        { "itemId": "ore_iron", "chance": 1, "min": 2, "max": 4 },
+        { "itemId": "gem_rough", "chance": 0.05, "min": 1, "max": 1, "rare": true }
+      ]
+    },
+    {
+      "id": "ore_t1_b", "name": "Iron Ore Vein", "kind": "ore", "x": 18, "z": 20,
+      "gatherSec": 3.0, "energyCost": 5, "respawnSec": 45, "xp": 12,
+      "yields": [
+        { "itemId": "ore_iron", "chance": 1, "min": 2, "max": 4 },
+        { "itemId": "gem_rough", "chance": 0.05, "min": 1, "max": 1, "rare": true }
+      ]
+    },
+    {
+      "id": "tree_t1_a", "name": "Pine Tree", "kind": "tree", "x": 12, "z": 25,
+      "gatherSec": 3.5, "energyCost": 5, "respawnSec": 60, "xp": 12,
+      "yields": [
+        { "itemId": "log_pine", "chance": 1, "min": 2, "max": 4 },
+        { "itemId": "sap_pine", "chance": 0.1, "min": 1, "max": 2, "rare": true }
+      ]
+    },
+    {
+      "id": "tree_t1_b", "name": "Pine Tree", "kind": "tree", "x": 17, "z": 28,
+      "gatherSec": 3.5, "energyCost": 5, "respawnSec": 60, "xp": 12,
+      "yields": [
+        { "itemId": "log_pine", "chance": 1, "min": 2, "max": 4 },
+        { "itemId": "sap_pine", "chance": 0.1, "min": 1, "max": 2, "rare": true }
+      ]
+    },
+    {
+      "id": "herb_t1_a", "name": "Frost Herb Patch", "kind": "herb", "x": 8, "z": 19,
+      "gatherSec": 2.0, "energyCost": 3, "respawnSec": 30, "xp": 8,
+      "yields": [
+        { "itemId": "herb_frost", "chance": 1, "min": 2, "max": 3 },
+        { "itemId": "herb_snowbloom", "chance": 0.12, "min": 1, "max": 1, "rare": true }
+      ]
+    },
+    {
+      "id": "herb_t1_b", "name": "Frost Herb Patch", "kind": "herb", "x": 6, "z": 23,
+      "gatherSec": 2.0, "energyCost": 3, "respawnSec": 30, "xp": 8,
+      "yields": [
+        { "itemId": "herb_frost", "chance": 1, "min": 2, "max": 3 },
+        { "itemId": "herb_snowbloom", "chance": 0.12, "min": 1, "max": 1, "rare": true }
+      ]
+    },
+    {
+      "id": "herb_t1_c", "name": "Frost Herb Patch", "kind": "herb", "x": 10, "z": 22,
+      "gatherSec": 2.0, "energyCost": 3, "respawnSec": 30, "xp": 8,
+      "yields": [
+        { "itemId": "herb_frost", "chance": 1, "min": 2, "max": 3 },
+        { "itemId": "herb_snowbloom", "chance": 0.12, "min": 1, "max": 1, "rare": true }
+      ]
+    }
+  ],
+  "fishingSpots": [
+    { "id": "pond_1", "name": "Frozen Pond", "x": -16, "z": 22, "radius": 4 }
+  ],
+  "fishing": {
+    "biteMinSec": 3,
+    "biteMaxSec": 7,
+    "reactSec": 4,
+    "cursorSpeed": 1.3,
+    "zoneWidth": 0.22,
+    "perfectWidth": 0.06,
+    "resultSec": 1.6,
+    "xp": 16,
+    "commonCatch": "fish_cod",
+    "rareCatch": "fish_salmon",
+    "rareChance": 0.1,
+    "perfectRareBonus": 0.25
+  },
+  "cookingStations": [
+    { "id": "cook_1", "name": "Cooking Fire", "x": 0, "z": 19 }
+  ],
+  "recipes": [
+    {
+      "id": "proc_iron_ingot", "name": "Iron Ingot (หลอม)", "skill": "processing",
+      "inputs": [{ "itemId": "ore_iron", "qty": 5 }],
+      "output": { "itemId": "ingot_iron", "qty": 1 }, "craftSec": 2.0, "xp": 10
+    },
+    {
+      "id": "proc_pine_plank", "name": "Pine Plank (ตัด)", "skill": "processing",
+      "inputs": [{ "itemId": "log_pine", "qty": 5 }],
+      "output": { "itemId": "plank_pine", "qty": 1 }, "craftSec": 2.0, "xp": 10
+    },
+    {
+      "id": "proc_herb_powder", "name": "Herb Powder (บด)", "skill": "processing",
+      "inputs": [{ "itemId": "herb_frost", "qty": 3 }],
+      "output": { "itemId": "powder_herb", "qty": 1 }, "craftSec": 1.5, "xp": 8
+    },
+    {
+      "id": "cook_grilled_cod", "name": "Grilled Cod", "skill": "cooking",
+      "inputs": [{ "itemId": "fish_cod", "qty": 2 }, { "itemId": "powder_herb", "qty": 1 }],
+      "output": { "itemId": "food_grilled_cod", "qty": 1 }, "craftSec": 3.0, "xp": 15
+    },
+    {
+      "id": "cook_frost_stew", "name": "Frost Herb Stew", "skill": "cooking",
+      "inputs": [{ "itemId": "fish_cod", "qty": 1 }, { "itemId": "powder_herb", "qty": 2 }],
+      "output": { "itemId": "food_frost_stew", "qty": 1 }, "craftSec": 3.0, "xp": 15
+    },
+    {
+      "id": "cook_salmon_feast", "name": "Salmon Feast", "skill": "cooking",
+      "inputs": [
+        { "itemId": "fish_salmon", "qty": 1 },
+        { "itemId": "powder_herb", "qty": 2 },
+        { "itemId": "herb_snowbloom", "qty": 1 }
+      ],
+      "output": { "itemId": "food_salmon_feast", "qty": 1 }, "craftSec": 4.0, "xp": 30
+    }
+  ]
+}

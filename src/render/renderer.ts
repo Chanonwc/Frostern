@@ -65,6 +65,8 @@ export class GameRenderer {
   private playerId: number | null = null;
 
   private views = new Map<number, EntityView>();
+  private gatherNodeMeshes = new Map<string, THREE.Object3D>();
+  private lifePropsBuilt = false;
   private floorEffects: FloorEffect[] = [];
   public floatingNumbers: FloatingNumber[] = [];
   private nextFloatId = 1;
@@ -114,6 +116,102 @@ export class GameRenderer {
       pillar.position.set(npc.x, y + 1.1, npc.z);
       pillar.castShadow = true;
       this.scene.add(pillar);
+    }
+  }
+
+  private ensureLifeSkillProps(world: SimWorld): void {
+    if (this.lifePropsBuilt) return;
+    this.lifePropsBuilt = true;
+    const cfg = world.data.life;
+
+    // Gather nodes (placeholder geometry: green/teal/metal)
+    for (const n of cfg.gatherNodes) {
+      const y = getTerrainHeight(n.x, n.z);
+      const group = new THREE.Group();
+      group.position.set(n.x, y, n.z);
+
+      if (n.kind === 'ore') {
+        const rock = new THREE.Mesh(
+          new THREE.DodecahedronGeometry(0.75, 0),
+          new THREE.MeshStandardMaterial({ color: '#64748b', metalness: 0.65, roughness: 0.35, emissive: '#0284c7', emissiveIntensity: 0.2 }),
+        );
+        rock.position.y = 0.55;
+        rock.castShadow = true;
+        group.add(rock);
+      } else if (n.kind === 'tree') {
+        const trunk = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.28, 0.4, 1.8, 8),
+          new THREE.MeshStandardMaterial({ color: '#78350f', roughness: 0.9 }),
+        );
+        trunk.position.y = 0.9;
+        const crown = new THREE.Mesh(
+          new THREE.ConeGeometry(1.15, 2.6, 8),
+          new THREE.MeshStandardMaterial({ color: '#16a34a', roughness: 0.75, emissive: '#15803d', emissiveIntensity: 0.15 }),
+        );
+        crown.position.y = 2.6;
+        trunk.castShadow = true;
+        crown.castShadow = true;
+        group.add(trunk, crown);
+      } else {
+        const bush = new THREE.Mesh(
+          new THREE.OctahedronGeometry(0.55, 0),
+          new THREE.MeshStandardMaterial({ color: '#22c55e', roughness: 0.5, emissive: '#10b981', emissiveIntensity: 0.3 }),
+        );
+        bush.position.y = 0.4;
+        bush.castShadow = true;
+        group.add(bush);
+      }
+
+      const ring = new THREE.Mesh(
+        new THREE.RingGeometry(0.85, 1.05, 20),
+        new THREE.MeshBasicMaterial({ color: '#4ade80', side: THREE.DoubleSide, transparent: true, opacity: 0.45 }),
+      );
+      ring.rotation.x = -Math.PI / 2;
+      ring.position.y = 0.06;
+      group.add(ring);
+
+      this.scene.add(group);
+      this.gatherNodeMeshes.set(n.id, group);
+    }
+
+    // Fishing spots (icy water pond + wooden post)
+    for (const spot of cfg.fishingSpots) {
+      const y = getTerrainHeight(spot.x, spot.z);
+      const water = new THREE.Mesh(
+        new THREE.CircleGeometry(spot.radius, 28),
+        new THREE.MeshStandardMaterial({ color: '#0284c7', roughness: 0.15, metalness: 0.25, emissive: '#0369a1', emissiveIntensity: 0.25 }),
+      );
+      water.rotation.x = -Math.PI / 2;
+      water.position.set(spot.x, y + 0.06, spot.z);
+      this.scene.add(water);
+
+      const post = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.14, 0.16, 1.6, 8),
+        new THREE.MeshStandardMaterial({ color: '#92400e', roughness: 0.85 }),
+      );
+      post.position.set(spot.x + spot.radius - 0.3, y + 0.8, spot.z);
+      post.castShadow = true;
+      this.scene.add(post);
+    }
+
+    // Cooking stations (stone ring + glowing fire cone)
+    for (const st of cfg.cookingStations) {
+      const y = getTerrainHeight(st.x, st.z);
+      const fireGroup = new THREE.Group();
+      fireGroup.position.set(st.x, y, st.z);
+      const base = new THREE.Mesh(
+        new THREE.TorusGeometry(0.75, 0.18, 6, 12),
+        new THREE.MeshStandardMaterial({ color: '#57534e', roughness: 0.9 }),
+      );
+      base.rotation.x = Math.PI / 2;
+      base.position.y = 0.15;
+      const flame = new THREE.Mesh(
+        new THREE.ConeGeometry(0.42, 1.05, 8),
+        new THREE.MeshStandardMaterial({ color: '#f97316', emissive: '#ea580c', emissiveIntensity: 0.85, roughness: 0.3 }),
+      );
+      flame.position.y = 0.55;
+      fireGroup.add(base, flame);
+      this.scene.add(fireGroup);
     }
   }
 
@@ -433,6 +531,12 @@ export class GameRenderer {
     cameraPitch: number,
     dtReal: number,
   ): ScreenMobBar[] {
+    this.ensureLifeSkillProps(world);
+    for (const [nodeId, mesh] of this.gatherNodeMeshes) {
+      const rt = world.life.nodes[nodeId];
+      mesh.visible = rt ? rt.available : true;
+    }
+
     // Sync entity views
     for (const e of world.entities) {
       let view = this.views.get(e.id);

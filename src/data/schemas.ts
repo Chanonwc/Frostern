@@ -142,10 +142,20 @@ export const GearStatsSchema = z.object({
   evasion: z.number().nonnegative(),
 });
 
+export const FoodBuffSchema = z.object({
+  group: z.string().min(1),
+  durationSec: z.number().positive(),
+  ap: z.number().default(0),
+  dp: z.number().default(0),
+  critRate: z.number().default(0),
+  moveSpeedPct: z.number().default(0),
+});
+
 export const ItemDefSchema = z.object({
   id: z.string().regex(/^[a-z0-9_]+$/),
   name: z.string().min(1),
-  category: z.enum(['trash', 'consumable', 'material', 'gear']),
+  category: z.enum(['trash', 'consumable', 'material', 'gear', 'food']),
+  buff: FoodBuffSchema.optional(),
   rarity: z.enum(['common', 'uncommon', 'rare', 'epic']),
   stackable: z.boolean(),
   weight: z.number().nonnegative(),
@@ -189,6 +199,83 @@ export const EnhancementConfigSchema = z.object({
   tiers: z.array(EnhancementTierSchema).min(1),
 });
 
+export const LifeSkillIdSchema = z.enum(['gathering', 'fishing', 'processing', 'cooking']);
+
+const ItemQtySchema = z.object({
+  itemId: z.string().regex(/^[a-z0-9_]+$/),
+  qty: z.number().int().positive(),
+});
+
+export const GatherYieldSchema = z.object({
+  itemId: z.string().regex(/^[a-z0-9_]+$/),
+  chance: z.number().min(0).max(1),
+  min: z.number().int().positive(),
+  max: z.number().int().positive(),
+  rare: z.boolean().default(false),
+});
+
+export const GatherNodeDefSchema = z.object({
+  id: z.string().regex(/^[a-z0-9_]+$/),
+  name: z.string().min(1),
+  kind: z.enum(['ore', 'tree', 'herb']),
+  x: z.number(),
+  z: z.number(),
+  gatherSec: z.number().positive(),
+  energyCost: z.number().int().nonnegative(),
+  respawnSec: z.number().positive(),
+  xp: z.number().nonnegative(),
+  yields: z.array(GatherYieldSchema).min(1),
+});
+
+export const RecipeDefSchema = z.object({
+  id: z.string().regex(/^[a-z0-9_]+$/),
+  name: z.string().min(1),
+  skill: z.enum(['processing', 'cooking']),
+  inputs: z.array(ItemQtySchema).min(1),
+  output: ItemQtySchema,
+  craftSec: z.number().positive(),
+  xp: z.number().nonnegative(),
+});
+
+export const LifeSkillConfigSchema = z.object({
+  energy: z.object({
+    max: z.number().int().positive(),
+    regenIntervalSec: z.number().positive(),
+  }),
+  interactRange: z.number().positive(),
+  stationRange: z.number().positive(),
+  skillLevels: z.object({
+    xpBase: z.number().positive(),
+    xpExponent: z.number().positive(),
+    maxLevel: z.number().int().positive(),
+    rareBonusPerLevel: z.number().nonnegative(),
+  }),
+  ranks: z.array(z.object({ name: z.string(), minLevel: z.number().int().positive() })).min(1),
+  gatherNodes: z.array(GatherNodeDefSchema).min(1),
+  fishingSpots: z.array(z.object({ id: z.string(), name: z.string(), x: z.number(), z: z.number(), radius: z.number().positive() })).min(1),
+  fishing: z.object({
+    biteMinSec: z.number().positive(),
+    biteMaxSec: z.number().positive(),
+    reactSec: z.number().positive(),
+    cursorSpeed: z.number().positive(),
+    zoneWidth: z.number().positive().max(0.8),
+    perfectWidth: z.number().positive(),
+    resultSec: z.number().positive(),
+    xp: z.number().nonnegative(),
+    commonCatch: z.string(),
+    rareCatch: z.string(),
+    rareChance: z.number().min(0).max(1),
+    perfectRareBonus: z.number().min(0).max(1),
+  }),
+  cookingStations: z.array(z.object({ id: z.string(), name: z.string(), x: z.number(), z: z.number() })).min(1),
+  recipes: z.array(RecipeDefSchema).min(1),
+});
+
+export type FoodBuff = z.infer<typeof FoodBuffSchema>;
+export type LifeSkillId = z.infer<typeof LifeSkillIdSchema>;
+export type GatherNodeDef = z.infer<typeof GatherNodeDefSchema>;
+export type RecipeDef = z.infer<typeof RecipeDefSchema>;
+export type LifeSkillConfig = z.infer<typeof LifeSkillConfigSchema>;
 export type HitShape = z.infer<typeof HitShapeSchema>;
 export type CcType = z.infer<typeof CcTypeSchema>;
 export type ProtectionType = z.infer<typeof ProtectionTypeSchema>;

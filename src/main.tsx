@@ -17,6 +17,12 @@ import {
   unequipItem,
   useHpPotion,
 } from './sim/systems/inventory';
+import {
+  cancelCrafting,
+  consumeFood,
+  isNearCookingStation,
+  startCrafting,
+} from './sim/systems/lifeskills';
 import { SimWorld } from './sim/world';
 import { Hud, type HudSnapshot, type LootToast } from './ui/Hud';
 import { Modals, type ActiveModal, type ModalActions } from './ui/Modals';
@@ -64,6 +70,8 @@ window.addEventListener('keydown', (e) => {
     setModal(activeModal === 'shop' ? 'none' : 'shop');
   } else if (e.code === 'KeyN') {
     setModal(activeModal === 'enhance' ? 'none' : 'enhance');
+  } else if (e.code === 'KeyL') {
+    setModal(activeModal === 'life' ? 'none' : 'life');
   } else if (e.code === 'Escape' && activeModal !== 'none') {
     setModal('none');
   } else if (e.code === 'Digit5') {
@@ -78,14 +86,14 @@ const modalActions: ModalActions = {
   setModal,
   equip(uid) {
     if (equipItem(world.inventory, uid, world.data)) {
-      recalcPlayerStats(world.player, world.inventory, world.data);
+      recalcPlayerStats(world.player, world.inventory, world.data, world.life.buffs);
       saveToLocalStorage(world);
       statusMsg = 'สวมใส่อุปกรณ์แล้ว (อัปเดต AP/DP)';
     }
   },
   unequip(slot) {
     if (unequipItem(world.inventory, slot)) {
-      recalcPlayerStats(world.player, world.inventory, world.data);
+      recalcPlayerStats(world.player, world.inventory, world.data, world.life.buffs);
       saveToLocalStorage(world);
       statusMsg = 'ถอดอุปกรณ์แล้ว';
     }
@@ -93,6 +101,24 @@ const modalActions: ModalActions = {
   usePotion() {
     const healed = useHpPotion(world.player, world.inventory, world.data);
     statusMsg = healed > 0 ? `ฟื้นฟู HP +${healed}` : 'HP เต็มแล้วหรือยาหมด';
+  },
+  eatFood(itemId) {
+    const res = consumeFood(world.player, world.inventory, world.life, itemId, world.data, world.events);
+    if (res.ok) {
+      recalcPlayerStats(world.player, world.inventory, world.data, world.life.buffs);
+      saveToLocalStorage(world);
+      statusMsg = `กิน ${res.name} แล้ว (อัปเดตสเตตัส)`;
+    } else {
+      statusMsg = 'ไม่สามารถกินอาหารได้';
+    }
+  },
+  startCraft(recipeId, count) {
+    const res = startCrafting(world.life, world.inventory, recipeId, count, world.player.pos, world.data);
+    statusMsg = res.ok ? `เริ่มคราฟ ×${count}...` : res.reason ?? 'คราฟไม่ได้';
+  },
+  cancelCraft() {
+    cancelCrafting(world.life);
+    statusMsg = 'ยกเลิกการคราฟแล้ว';
   },
   sellAllTrash() {
     const res = sellAllTrash(world.inventory, world.data);
@@ -126,7 +152,7 @@ const modalActions: ModalActions = {
     const out = attemptEnhance(world.inventory, uid, world.data, world.rng);
     lastEnhanceOutcome = out;
     if (out.ok) {
-      recalcPlayerStats(world.player, world.inventory, world.data);
+      recalcPlayerStats(world.player, world.inventory, world.data, world.life.buffs);
       saveToLocalStorage(world);
     }
   },
@@ -201,6 +227,11 @@ const loop = new GameLoop(
       } else if (ev.type === 'level_up') {
         pushToast(`★ LEVEL UP! Lv.${ev.level}`, 'level');
         saveToLocalStorage(world);
+      } else if (ev.type === 'life_level_up') {
+        pushToast(`★ ${ev.skill.toUpperCase()} ${ev.rank} Lv.${ev.level}!`, 'level');
+        saveToLocalStorage(world);
+      } else if (ev.type === 'notice') {
+        pushToast(ev.text, ev.tone === 'good' ? 'uncommon' : ev.tone === 'warn' ? 'rare' : 'common');
       }
     }
     renderer.consumeEvents(events);
@@ -234,14 +265,41 @@ const loop = new GameLoop(
         keyLabel: formatSkillKeyLabel(def.id),
       }));
 
-    const minimapBlips = world.entities
-      .filter((e) => e.kind === 'monster' && e.combat.state !== 'dead')
-      .map((e) => ({
-        id: e.id,
-        dx: e.pos.x - p.pos.x,
-        dz: e.pos.z - p.pos.z,
-        tier: e.tier as 'normal' | 'elite' | 'dummy',
-      }));
+    const minimapBlips = [
+      ...world.entities
+        .filter((e) => e.kind === 'monster' && e.combat.state !== 'dead')
+        .map((e) => ({
+          id: e.id as string | number,
+          dx: e.pos.x - p.pos.x,
+          dz: e.pos.z - p.pos.z,
+          tier: e.tier as 'normal' | 'elite' | 'dummy' | 'gather' | 'fish' | 'cook',
+        })),
+      ...world.data.life.gatherNodes
+        .filter((n) => world.life.nodes[n.id]?.available)
+        .map((n) => ({
+          id: `node_${n.id}`,
+          dx: n.x - p.pos.x,
+          dz: n.z - p.pos.z,
+          tier: 'gather' as const,
+        })),
+      ...world.data.life.fishingSpots.map((s) => ({
+        id: `fish_${s.id}`,
+        dx: s.x - p.pos.x,
+        dz: s.z - p.pos.z,
+        tier: 'fish' as const,
+      })),
+      ...world.data.life.cookingStations.map((c) => ({
+        id: `cook_${c.id}`,
+        dx: c.x - p.pos.x,
+        dz: c.z - p.pos.z,
+        tier: 'cook' as const,
+      })),
+    ];
+
+    const foodCount = world.inventory.items.reduce((sum, it) => {
+      const def = world.data.itemById.get(it.itemId);
+      return def?.category === 'food' ? sum + it.qty : sum;
+    }, 0);
 
     const snap: HudSnapshot = {
       level: p.level,
@@ -251,7 +309,15 @@ const loop = new GameLoop(
       dp: p.stats.dp,
       silver: world.inventory.silver,
       potionCount: countItem(world.inventory, 'hp_potion_medium'),
+      foodCount,
       failstack: world.inventory.failstack,
+      energy: world.life.energy,
+      maxEnergy: world.life.maxEnergy,
+      buffs: world.life.buffs,
+      nearbyPrompt: world.life.nearbyPrompt,
+      gathering: world.life.gathering,
+      crafting: world.life.crafting,
+      fishing: world.life.fishing,
       hp: p.stats.hp,
       maxHp: p.stats.maxHp,
       sp: p.stats.sp,
@@ -289,6 +355,8 @@ const loop = new GameLoop(
         <Modals
           active={activeModal}
           inv={world.inventory}
+          life={world.life}
+          nearCookStation={isNearCookingStation(p.pos, world.data.life)}
           data={world.data}
           ap={p.stats.ap}
           dp={p.stats.dp}
@@ -357,6 +425,9 @@ window.__game = {
       silver: world.inventory.silver,
       failstack: world.inventory.failstack,
       kills: world.kills,
+      energy: world.life.energy,
+      buffs: world.life.buffs.map((b) => b.itemId),
+      lifeSkills: world.life.skills,
       aliveEntities: world.entities.filter((e) => e.combat.state !== 'dead').length,
     };
   },

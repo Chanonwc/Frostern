@@ -11,6 +11,12 @@ import {
   useHpPotion,
   type InventoryState,
 } from './systems/inventory';
+import {
+  consumeFood,
+  createLifeSkillsState,
+  tickLifeSkills,
+  type LifeSkillsState,
+} from './systems/lifeskills';
 import { tickEntityStatesAndMovement } from './systems/movement';
 import {
   createProgressionState,
@@ -47,6 +53,7 @@ export class SimWorld {
   public player: Entity;
   public inventory: InventoryState;
   public progression: ProgressionState;
+  public life: LifeSkillsState;
 
   public simTime = 0;
   public tickCount = 0;
@@ -63,8 +70,9 @@ export class SimWorld {
     this.rng = createRng(seed);
     this.inventory = createStarterInventory(this.data);
     this.progression = createProgressionState(1);
+    this.life = createLifeSkillsState(this.data);
     this.player = this.createPlayer(0, 0);
-    recalcPlayerStats(this.player, this.inventory, this.data);
+    recalcPlayerStats(this.player, this.inventory, this.data, this.life.buffs);
     this.player.stats.hp = this.player.stats.maxHp;
     this.player.stats.sp = this.player.stats.maxSp;
     this.entities.push(this.player);
@@ -273,7 +281,10 @@ export class SimWorld {
           this.processedDeaths.add(e.id);
           this.kills += 1;
           if (e.monsterDef) {
-            grantXp(this.player, this.progression, this.inventory, e.monsterDef.xp, this.data, this.events);
+            const leveled = grantXp(this.player, this.progression, this.inventory, e.monsterDef.xp, this.data, this.events);
+            if (leveled > 0) {
+              recalcPlayerStats(this.player, this.inventory, this.data, this.life.buffs);
+            }
             rollAutoLoot(e.monsterDef, this.data, this.rng, this.inventory, this.events);
           }
         }
@@ -314,7 +325,33 @@ export class SimWorld {
       useHpPotion(this.player, this.inventory, this.data);
     }
 
+    // Eat first available food item on Digit2
+    if (input.pressed.has('Digit2')) {
+      const ate = consumeFood(this.player, this.inventory, this.life, null, this.data, this.events);
+      if (ate.ok) {
+        recalcPlayerStats(this.player, this.inventory, this.data, this.life.buffs);
+      }
+    }
+
+    const wasFishing = this.life.fishing.phase !== 'idle';
+    const lifeStatsDirty = tickLifeSkills(
+      this.player,
+      this.inventory,
+      this.life,
+      input,
+      this.data,
+      this.rng,
+      this.events,
+      dt,
+    );
+    if (lifeStatsDirty) {
+      recalcPlayerStats(this.player, this.inventory, this.data, this.life.buffs);
+    }
+
     const intent = this.buildIntent(input);
+    if (wasFishing || this.life.fishing.phase !== 'idle') {
+      intent.jump = false;
+    }
     bufferPlayerInputs(this.player, input, dt, this.data.tuning.inputBufferSec);
 
     tickPlayerSkills(

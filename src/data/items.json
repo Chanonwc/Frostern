@@ -170,5 +170,19 @@
     "baseStats": { "ap": 18, "dp": 4, "accuracy": 12, "evasion": 0 },
     "perEnhance": { "ap": 4, "dp": 1, "accuracy": 2, "evasion": 0 },
     "description": "แหวนหายากดรอปจาก Elite และโซนเหนือ"
-  }
+  },
+  { "id": "ore_iron", "name": "Iron Ore", "category": "material", "rarity": "common", "stackable": true, "weight": 0.3, "sellPrice": 120, "buyPrice": 0, "description": "แร่เหล็กดิบ (เก็บจากสายแร่) — หลอมเป็น Iron Ingot" },
+  { "id": "gem_rough", "name": "Rough Frost Gem", "category": "material", "rarity": "rare", "stackable": true, "weight": 0.1, "sellPrice": 6000, "buyPrice": 0, "description": "อัญมณีดิบหายากจากสายแร่" },
+  { "id": "log_pine", "name": "Pine Log", "category": "material", "rarity": "common", "stackable": true, "weight": 0.5, "sellPrice": 90, "buyPrice": 0, "description": "ท่อนไม้สน — ตัดเป็น Pine Plank" },
+  { "id": "sap_pine", "name": "Pine Sap", "category": "material", "rarity": "uncommon", "stackable": true, "weight": 0.1, "sellPrice": 900, "buyPrice": 0, "description": "ยางสนหายาก" },
+  { "id": "herb_frost", "name": "Frost Herb", "category": "material", "rarity": "common", "stackable": true, "weight": 0.1, "sellPrice": 80, "buyPrice": 0, "description": "สมุนไพรหิมะ — บดเป็น Herb Powder" },
+  { "id": "herb_snowbloom", "name": "Snowbloom", "category": "material", "rarity": "uncommon", "stackable": true, "weight": 0.1, "sellPrice": 1200, "buyPrice": 0, "description": "ดอกไม้หิมะหายาก ใช้ทำ Salmon Feast" },
+  { "id": "fish_cod", "name": "Arctic Cod", "category": "material", "rarity": "common", "stackable": true, "weight": 0.6, "sellPrice": 600, "buyPrice": 0, "description": "ปลาค็อด (ตกปลา) ใช้ทำอาหาร" },
+  { "id": "fish_salmon", "name": "Silver Salmon", "category": "material", "rarity": "rare", "stackable": true, "weight": 0.8, "sellPrice": 4500, "buyPrice": 0, "description": "ปลาแซลมอนหายาก (ได้ง่ายขึ้นเมื่อกด Perfect)" },
+  { "id": "ingot_iron", "name": "Iron Ingot", "category": "material", "rarity": "common", "stackable": true, "weight": 0.4, "sellPrice": 900, "buyPrice": 0, "description": "เหล็กแท่ง (แปรรูปจาก Iron Ore ×5)" },
+  { "id": "plank_pine", "name": "Pine Plank", "category": "material", "rarity": "common", "stackable": true, "weight": 0.5, "sellPrice": 650, "buyPrice": 0, "description": "แผ่นไม้สน (แปรรูปจาก Pine Log ×5)" },
+  { "id": "powder_herb", "name": "Herb Powder", "category": "material", "rarity": "common", "stackable": true, "weight": 0.1, "sellPrice": 400, "buyPrice": 0, "description": "ผงสมุนไพร (บดจาก Frost Herb ×3) วัตถุดิบทำอาหาร" },
+  { "id": "food_grilled_cod", "name": "Grilled Cod", "category": "food", "rarity": "uncommon", "stackable": true, "weight": 0.3, "sellPrice": 2500, "buyPrice": 0, "buff": { "group": "meal", "durationSec": 600, "ap": 8 }, "description": "อาหาร: AP +8 นาน 10 นาที (กดปุ่ม 2)" },
+  { "id": "food_frost_stew", "name": "Frost Herb Stew", "category": "food", "rarity": "uncommon", "stackable": true, "weight": 0.3, "sellPrice": 2500, "buyPrice": 0, "buff": { "group": "meal", "durationSec": 600, "dp": 10, "moveSpeedPct": 0.05 }, "description": "อาหาร: DP +10, ความเร็ว +5% นาน 10 นาที (กดปุ่ม 2)" },
+  { "id": "food_salmon_feast", "name": "Salmon Feast", "category": "food", "rarity": "epic", "stackable": true, "weight": 0.4, "sellPrice": 12000, "buyPrice": 0, "buff": { "group": "meal", "durationSec": 900, "ap": 12, "dp": 8, "critRate": 0.05 }, "description": "อาหาร: AP +12, DP +8, Crit +5% นาน 15 นาที (กดปุ่ม 2)" }
 ]

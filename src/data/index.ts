@@ -3,12 +3,14 @@ import {
   DropTableSchema,
   EnhancementConfigSchema,
   ItemDefSchema,
+  LifeSkillConfigSchema,
   MonsterDefSchema,
   SkillDefSchema,
   TuningSchema,
   type DropTable,
   type EnhancementConfig,
   type ItemDef,
+  type LifeSkillConfig,
   type MonsterDef,
   type SkillDef,
   type Tuning,
@@ -19,6 +21,7 @@ import monstersRaw from './monsters.json';
 import itemsRaw from './items.json';
 import dropTablesRaw from './dropTables.json';
 import enhancementRaw from './enhancement.json';
+import lifeSkillsRaw from './lifeskills.json';
 
 export interface GameData {
   tuning: Tuning;
@@ -30,6 +33,7 @@ export interface GameData {
   itemById: Map<string, ItemDef>;
   dropTables: Record<string, DropTable>;
   enhancement: EnhancementConfig;
+  life: LifeSkillConfig;
 }
 
 export function loadGameData(): GameData {
@@ -74,5 +78,21 @@ export function loadGameData(): GameData {
     }
   }
 
-  return { tuning, skills, skillById, monsters, monsterById, items, itemById, dropTables, enhancement };
+  // Life skills: every referenced item must exist, food must have a buff
+  const life = LifeSkillConfigSchema.parse(lifeSkillsRaw);
+  const requireItem = (ctx: string, id: string): void => {
+    if (!itemById.has(id)) throw new Error(`${ctx} references missing item "${id}"`);
+  };
+  for (const n of life.gatherNodes) for (const y of n.yields) requireItem(`Gather node "${n.id}"`, y.itemId);
+  for (const r of life.recipes) {
+    for (const i of r.inputs) requireItem(`Recipe "${r.id}"`, i.itemId);
+    requireItem(`Recipe "${r.id}"`, r.output.itemId);
+  }
+  requireItem('Fishing', life.fishing.commonCatch);
+  requireItem('Fishing', life.fishing.rareCatch);
+  for (const it of items) {
+    if (it.category === 'food' && !it.buff) throw new Error(`Food item "${it.id}" has no buff`);
+  }
+
+  return { tuning, skills, skillById, monsters, monsterById, items, itemById, dropTables, enhancement, life };
 }

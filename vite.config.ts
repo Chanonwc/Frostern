@@ -5,6 +5,9 @@ export default defineConfig({
     port: 5173,
     host: '127.0.0.1',
   },
+  build: {
+    chunkSizeWarningLimit: 1200,
+  },
   esbuild: {
     jsxFactory: 'h',
     jsxFragment: 'Fragment',
