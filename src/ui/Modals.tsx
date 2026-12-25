@@ -10,12 +10,12 @@ import {
   countItem,
   formatEnhancePrefix,
   GEAR_SLOTS,
-  getItemEffectiveStats,
-  getTotalWeight,
   type InventoryItem,
   type InventoryState,
 } from '../sim/systems/inventory';
 import type { LifeSkillsState } from '../sim/systems/lifeskills';
+import { InventoryPanel, type PlayerStatsSummary } from './InventoryPanel';
+import { getItemArtUrl } from './itemArt';
 import { LifeSkillTab } from './LifeSkillModal';
 
 export type ActiveModal = 'none' | 'inventory' | 'shop' | 'enhance' | 'life';
@@ -40,10 +40,10 @@ export interface ModalActions {
 }
 
 const RARITY_COLOR: Record<string, string> = {
-  common: '#e2e8f0',
-  uncommon: '#4ade80',
-  rare: '#38bdf8',
-  epic: '#c084fc',
+  common: '#38bdf8',
+  uncommon: '#c084fc',
+  rare: '#facc15',
+  epic: '#ef4444',
 };
 
 export function Modals({
@@ -52,8 +52,7 @@ export function Modals({
   life,
   nearCookStation,
   data,
-  ap,
-  dp,
+  stats,
   selectedEnhanceUid,
   lastEnhanceOutcome,
   statusMsg,
@@ -64,8 +63,7 @@ export function Modals({
   life: LifeSkillsState;
   nearCookStation: boolean;
   data: GameData;
-  ap: number;
-  dp: number;
+  stats: PlayerStatsSummary;
   selectedEnhanceUid: number | null;
   lastEnhanceOutcome: EnhanceOutcome | null;
   statusMsg: string | null;
@@ -73,7 +71,6 @@ export function Modals({
 }) {
   if (active === 'none') return null;
 
-  const weight = getTotalWeight(inv, data);
   const allGear: { item: InventoryItem; label: string; equipped: boolean }[] = [];
   for (const slot of GEAR_SLOTS) {
     const eq = inv.equipped[slot];
@@ -167,106 +164,9 @@ export function Modals({
           </div>
         )}
 
-        {/* INVENTORY & EQUIPMENT TAB */}
+        {/* INVENTORY & EQUIPMENT TAB (WoW/RO Paperdoll + Grid Bag Style) */}
         {active === 'inventory' && (
-          <div style={{ display: 'grid', gridTemplateColumns: '250px 1fr', gap: '12px', overflow: 'auto' }}>
-            {/* Equipped */}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-              <div style={{ fontSize: '12px', fontWeight: 800, color: '#e5c784' }}>
-                อุปกรณ์ที่ใส่ (AP {ap} · DP {dp} · GS {ap + dp})
-              </div>
-              {GEAR_SLOTS.map((slot) => {
-                const eq = inv.equipped[slot];
-                const def = eq ? data.itemById.get(eq.itemId) : null;
-                const eff = eq && def ? getItemEffectiveStats(def, eq.enhanceLevel) : null;
-                return (
-                  <div
-                    key={slot}
-                    style={{
-                      padding: '6px 8px',
-                      background: 'rgba(15,23,42,0.75)',
-                      border: '1px solid rgba(148,163,184,0.25)',
-                      borderRadius: '4px',
-                      fontSize: '11px',
-                    }}
-                  >
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                      <span style={{ color: '#94a3b8', textTransform: 'uppercase', fontSize: '10px' }}>{slot}</span>
-                      {eq && (
-                        <button class={btnClass} style={{ height: '24px', lineHeight: '22px', fontSize: '10px' }} onClick={() => actions.unequip(slot)}>
-                          ถอด
-                        </button>
-                      )}
-                    </div>
-                    {eq && def && eff ? (
-                      <>
-                        <div style={{ fontWeight: 700, color: RARITY_COLOR[def.rarity] }}>
-                          {formatEnhancePrefix(eq.enhanceLevel)}{def.name}
-                        </div>
-                        <div style={{ color: '#cbd5e1', fontSize: '10px' }}>
-                          AP +{eff.ap} · DP +{eff.dp} · Dur {eq.durability}/100
-                        </div>
-                      </>
-                    ) : (
-                      <div style={{ color: '#475569' }}>— ว่าง —</div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-
-            {/* Bag */}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', overflowY: 'auto', maxHeight: '58vh' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', fontWeight: 700 }}>
-                <span>ช่องเก็บของ ({inv.items.length}/{inv.maxSlots})</span>
-                <span style={{ color: weight > inv.maxWeight ? '#f87171' : '#94a3b8' }}>
-                  น้ำหนัก {weight} / {inv.maxWeight} LT
-                </span>
-              </div>
-              {inv.items.length === 0 && <div style={{ color: '#64748b', fontSize: '12px' }}>กระเป๋าว่าง</div>}
-              {inv.items.map((it) => {
-                const def = data.itemById.get(it.itemId);
-                if (!def) return null;
-                return (
-                  <div
-                    key={it.uid}
-                    style={{
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      alignItems: 'center',
-                      padding: '6px 8px',
-                      background: 'rgba(15,23,42,0.72)',
-                      border: '1px solid rgba(148,163,184,0.2)',
-                      borderRadius: '4px',
-                      fontSize: '12px',
-                    }}
-                  >
-                    <div>
-                      <span style={{ fontWeight: 700, color: RARITY_COLOR[def.rarity] }}>
-                        {formatEnhancePrefix(it.enhanceLevel)}{def.name}
-                      </span>
-                      {it.qty > 1 && <span style={{ color: '#fde047', marginLeft: '6px' }}>×{it.qty}</span>}
-                      <div style={{ fontSize: '10px', color: '#94a3b8' }}>
-                        {def.description} · ขายได้ {(def.sellPrice * it.qty).toLocaleString()} Silver
-                      </div>
-                    </div>
-                    <div style={{ display: 'flex', gap: '4px' }}>
-                      {def.category === 'gear' && (
-                        <button class={btnClass} onClick={() => actions.equip(it.uid)}>ใส่</button>
-                      )}
-                      {def.category === 'consumable' && (
-                        <button class={btnClass} onClick={actions.usePotion}>ใช้</button>
-                      )}
-                      {def.category === 'food' && (
-                        <button class={btnClass} onClick={() => actions.eatFood(def.id)}>กิน</button>
-                      )}
-                      <button class={btnClass} onClick={() => actions.sellItem(it.uid)}>ขาย</button>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
+          <InventoryPanel inv={inv} data={data} stats={stats} actions={actions} />
         )}
 
         {/* TOWN SHOP TAB */}
@@ -296,10 +196,31 @@ export function Modals({
                   borderRadius: '4px',
                 }}
               >
-                <div>
-                  <div style={{ fontWeight: 700, fontSize: '12px', color: RARITY_COLOR[def.rarity] }}>{def.name}</div>
-                  <div style={{ fontSize: '10px', color: '#94a3b8' }}>
-                    {def.description} · ราคา <b style={{ color: '#e5c784' }}>{def.buyPrice.toLocaleString()}</b> Silver
+                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                  <div
+                    style={{
+                      width: '40px',
+                      height: '40px',
+                      borderRadius: '6px',
+                      background: 'rgba(6, 10, 18, 0.85)',
+                      border: `1.5px solid ${RARITY_COLOR[def.rarity]}`,
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      flexShrink: 0,
+                    }}
+                  >
+                    {getItemArtUrl(def) ? (
+                      <img src={getItemArtUrl(def)!} alt={def.name} style={{ width: '32px', height: '32px', objectFit: 'contain' }} />
+                    ) : (
+                      <span style={{ fontSize: '18px' }}>📦</span>
+                    )}
+                  </div>
+                  <div>
+                    <div style={{ fontWeight: 700, fontSize: '12px', color: RARITY_COLOR[def.rarity] }}>{def.name}</div>
+                    <div style={{ fontSize: '10px', color: '#94a3b8' }}>
+                      {def.description} · ราคา <b style={{ color: '#e5c784' }}>{def.buyPrice.toLocaleString()}</b> Silver
+                    </div>
                   </div>
                 </div>
                 <div style={{ display: 'flex', gap: '5px' }}>

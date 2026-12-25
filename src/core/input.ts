@@ -5,6 +5,8 @@ export interface InputFrame {
   mouseDeltaX: number;
   mouseDeltaY: number;
   pointerLocked: boolean;
+  /** 2D top-down aim angle (Math.atan2(dx, dz)) from hero to mouse cursor */
+  aimYaw?: number | null;
 }
 
 export class InputManager {
@@ -12,8 +14,10 @@ export class InputManager {
   private pressed = new Set<string>();
   private mouseDeltaX = 0;
   private mouseDeltaY = 0;
+  public aimYaw: number | null = null;
   public cameraYaw = 0;
-  public cameraPitch = 0.32;
+  public cameraPitch = 0.88; // Vorax Online elevated ~50-deg Isometric / Top-Down ARPG view
+  public cameraDist = 13.5;
   public pointerLocked = false;
   public cursorMode = false;
   private targetEl: HTMLElement;
@@ -25,6 +29,7 @@ export class InputManager {
     window.addEventListener('mousedown', this.onMouseDown);
     window.addEventListener('mouseup', this.onMouseUp);
     window.addEventListener('mousemove', this.onMouseMove);
+    window.addEventListener('wheel', this.onWheel, { passive: true });
     window.addEventListener('contextmenu', this.onContextMenu);
     window.addEventListener('blur', this.onBlur);
     document.addEventListener('pointerlockchange', this.onPointerLockChange);
@@ -37,6 +42,9 @@ export class InputManager {
   }
 
   private onKeyDown = (e: KeyboardEvent): void => {
+    if (e.code === 'Tab') {
+      e.preventDefault();
+    }
     const key = this.normalizeKey(e.code);
     if (key === 'Control' && !e.repeat) {
       this.cursorMode = !this.cursorMode;
@@ -59,10 +67,8 @@ export class InputManager {
   };
 
   private onMouseDown = (e: MouseEvent): void => {
-    if (this.cursorMode) return;
-    if (!this.pointerLocked) {
-      this.requestLock();
-    }
+    // Only trigger combat attacks when clicking directly on the game canvas (not UI buttons/modals)
+    if (e.target !== this.targetEl && !(e.target instanceof HTMLCanvasElement)) return;
     const key = e.button === 0 ? 'LMB' : e.button === 2 ? 'RMB' : `MB${e.button}`;
     if (!this.held.has(key)) {
       this.pressed.add(key);
@@ -76,11 +82,21 @@ export class InputManager {
   };
 
   private onMouseMove = (e: MouseEvent): void => {
+    // Compute 360-deg aim angle relative to hero screen anchor (50% X, 54% Y, ySquash = 0.72)
+    const dx = e.clientX - window.innerWidth * 0.5;
+    const dz = (e.clientY - window.innerHeight * 0.54) / 0.72;
+    if (dx * dx + dz * dz > 16) {
+      this.aimYaw = Math.atan2(dx, dz);
+    }
     if (!this.pointerLocked) return;
     this.mouseDeltaX += e.movementX;
     this.mouseDeltaY += e.movementY;
     this.cameraYaw -= e.movementX * 0.0024;
-    this.cameraPitch = Math.max(-0.35, Math.min(1.1, this.cameraPitch + e.movementY * 0.0022));
+    this.cameraPitch = Math.max(0.28, Math.min(1.12, this.cameraPitch + e.movementY * 0.002));
+  };
+
+  private onWheel = (e: WheelEvent): void => {
+    this.cameraDist = Math.max(8.0, Math.min(20.0, this.cameraDist + e.deltaY * 0.009));
   };
 
   private onContextMenu = (e: MouseEvent): void => {
@@ -117,6 +133,7 @@ export class InputManager {
       mouseDeltaX: this.mouseDeltaX,
       mouseDeltaY: this.mouseDeltaY,
       pointerLocked: this.pointerLocked,
+      aimYaw: this.aimYaw,
     };
     this.pressed.clear();
     this.mouseDeltaX = 0;
@@ -130,6 +147,7 @@ export class InputManager {
     window.removeEventListener('mousedown', this.onMouseDown);
     window.removeEventListener('mouseup', this.onMouseUp);
     window.removeEventListener('mousemove', this.onMouseMove);
+    window.removeEventListener('wheel', this.onWheel);
     window.removeEventListener('contextmenu', this.onContextMenu);
     window.removeEventListener('blur', this.onBlur);
     document.removeEventListener('pointerlockchange', this.onPointerLockChange);

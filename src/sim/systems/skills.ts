@@ -121,7 +121,15 @@ function tryResolveSkill(entity: Entity, data: GameData): SkillDef | null {
   return null;
 }
 
-export function startSkill(entity: Entity, skill: SkillDef, cameraYaw: number, events: EventQueue): void {
+export function startSkill(
+  entity: Entity,
+  skill: SkillDef,
+  cameraYaw: number,
+  events: EventQueue,
+  lockedTargetPos?: { x: number; z: number } | null,
+  aimYaw?: number | null,
+  moveDir?: { x: number; z: number } | null,
+): void {
   entity.combat.state = 'skill';
   entity.combat.skillId = skill.id;
   entity.combat.skillTime = 0;
@@ -137,8 +145,20 @@ export function startSkill(entity: Entity, skill: SkillDef, cameraYaw: number, e
     entity.combat.cooldowns.set(skill.id, skill.cooldown);
   }
 
-  // Face camera forward on skill cast (BDO non-target aim)
-  entity.facing = cameraYaw + Math.PI;
+  // Face locked target if Tab-locked, else face 360-deg mouse aimYaw, else WASD move dir, else keep current facing!
+  if (lockedTargetPos) {
+    const dx = lockedTargetPos.x - entity.pos.x;
+    const dz = lockedTargetPos.z - entity.pos.z;
+    if (dx * dx + dz * dz > 0.001) {
+      entity.facing = Math.atan2(dx, dz);
+    }
+  } else if (aimYaw != null) {
+    entity.facing = aimYaw;
+  } else if (moveDir && moveDir.x * moveDir.x + moveDir.z * moveDir.z > 0.01) {
+    entity.facing = Math.atan2(moveDir.x, moveDir.z);
+  } else if (Math.abs(cameraYaw) > 0.001) {
+    entity.facing = cameraYaw + Math.PI;
+  }
 
   events.push({
     type: 'skill_start',
@@ -159,6 +179,7 @@ export function tickPlayerSkills(
   dummyDps: DummyDpsTracker,
   simTime: number,
   dt: number,
+  lockedTargetPos?: { x: number; z: number } | null,
 ): void {
   // Cooldowns tick even during hitstop? Better: tick normally
   for (const [id, cd] of player.combat.cooldowns) {
@@ -210,7 +231,15 @@ export function tickPlayerSkills(
   ) {
     const nextSkill = tryResolveSkill(player, data);
     if (nextSkill) {
-      startSkill(player, nextSkill, intent.cameraYaw, events);
+      startSkill(
+        player,
+        nextSkill,
+        intent.cameraYaw,
+        events,
+        lockedTargetPos,
+        intent.aimYaw,
+        { x: intent.moveX, z: intent.moveZ },
+      );
     }
   }
 

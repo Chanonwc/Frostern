@@ -62,9 +62,10 @@ export function applyHitToTarget(
   if (!anyConnected) return;
 
   target.combat.flashTicks = 5;
-  const freezeTicks = Math.round(spec.hitstop * tuning.tickRate);
-  if (freezeTicks > 0) {
-    attacker.freezeTicks = Math.max(attacker.freezeTicks, freezeTicks);
+  // Only apply brief hitstop on player attacks (NEVER freeze-lock player when multiple monsters hit simultaneously!)
+  const freezeTicks = Math.min(3, Math.round(spec.hitstop * tuning.tickRate));
+  if (freezeTicks > 0 && attacker.kind === 'player') {
+    attacker.freezeTicks = Math.max(attacker.freezeTicks, Math.min(2, freezeTicks));
     target.freezeTicks = Math.max(target.freezeTicks, freezeTicks);
   }
 

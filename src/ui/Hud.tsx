@@ -1,5 +1,7 @@
 import type { SkillDef } from '../data/schemas';
-import type { FloatingNumber, ScreenMobBar } from '../render/renderer';
+import type { FloatingNumber, ScreenMobBar } from '../render2d/renderer2d';
+import type { ActiveModal } from './Modals';
+import { getSkillIconUrl } from './itemArt';
 import type {
   ActiveBuff,
   CraftQueue,
@@ -39,6 +41,7 @@ export interface HudSnapshot {
   gathering: GatherAction | null;
   crafting: CraftQueue | null;
   fishing: FishingState;
+  lockedTarget: { name: string; level: number; hp: number; maxHp: number; tier: string } | null;
   hp: number;
   maxHp: number;
   sp: number;
@@ -70,204 +73,97 @@ export interface HudSnapshot {
   floatingNumbers: FloatingNumber[];
 }
 
-const UI_BASE = '/assets/ui/Photoreal_RPG_UI_Kit_Free';
+// Dragon Nest + RO3 Sleek Dark Glass & Cyan-Steel Trim
+const DN_GLASS: Record<string, string | number> = {
+  background: 'rgba(10, 16, 26, 0.78)',
+  backdropFilter: 'blur(6px)',
+  border: '1px solid rgba(56, 189, 248, 0.35)',
+  boxShadow: '0 4px 16px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(186, 230, 253, 0.14)',
+  color: '#e2e8f0',
+};
 
-function ResourceOrb({
-  pct,
-  label,
-  value,
-  max,
-  blue = false,
-}: {
-  pct: number;
-  label: string;
-  value: number;
-  max: number;
-  blue?: boolean;
-}) {
-  return (
-    <div class="rpg-orb">
-      <img class="rpg-orb-layer" src={`${UI_BASE}/dark_iron_gold/1x/orbs/orb_back.png`} alt="" />
-      <div class="rpg-orb-liquid-clip">
-        <div
-          class={`rpg-orb-liquid-fill ${blue ? 'rpg-bar-fill-sp' : ''}`}
-          style={{ height: `${Math.max(0, Math.min(100, pct))}%` }}
-        />
-      </div>
-      <img
-        class="rpg-orb-layer"
-        src={`${UI_BASE}/shared/liquid/1x/glass.png`}
-        alt=""
-        style={{ left: '18.2%', top: '18.2%', width: '63.6%', height: '63.6%' }}
-      />
-      <img class="rpg-orb-layer" src={`${UI_BASE}/dark_iron_gold/1x/orbs/orb_frame.png`} alt="" />
-      <div
-        style={{
-          position: 'absolute',
-          inset: 0,
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          justifyContent: 'center',
-          textShadow: '0 2px 5px #000',
-        }}
-      >
-        <div class="rpg-title" style={{ fontSize: '9px', color: '#e5c47a', fontWeight: 800 }}>
-          {label}
-        </div>
-        <div style={{ fontSize: '12px', fontWeight: 900, color: '#fff' }}>{Math.round(value)}</div>
-        <div style={{ fontSize: '9px', color: 'rgba(255,255,255,0.68)' }}>/ {max}</div>
-      </div>
-    </div>
-  );
-}
-
-const COMPASS_POINTS: { deg: number; label: string; major: boolean }[] = [
-  { deg: 0, label: 'N', major: true },
-  { deg: 45, label: 'NE', major: false },
-  { deg: 90, label: 'E', major: true },
-  { deg: 135, label: 'SE', major: false },
-  { deg: 180, label: 'S', major: true },
-  { deg: 225, label: 'SW', major: false },
-  { deg: 270, label: 'W', major: true },
-  { deg: 315, label: 'NW', major: false },
-];
-
-function CompassBar({ cameraYaw }: { cameraYaw: number }) {
-  const rawDeg = ((-cameraYaw * 180) / Math.PI) % 360;
-  const heading = (rawDeg + 360) % 360;
+function RadarMinimap({ blips }: { blips: MinimapBlip[] }) {
+  const size = 112;
+  const half = size / 2;
+  const mapRange = 46;
 
   return (
     <div
       style={{
-        position: 'fixed',
-        top: '10px',
-        left: '50%',
-        transform: 'translateX(-50%)',
-        width: '320px',
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
+        width: `${size}px`,
+        height: `${size}px`,
+        borderRadius: '50%',
+        border: '2px solid rgba(56, 189, 248, 0.55)',
+        background: 'radial-gradient(circle, rgba(15, 25, 42, 0.88) 0%, rgba(6, 10, 18, 0.96) 100%)',
+        boxShadow: '0 4px 16px rgba(0, 0, 0, 0.55), inset 0 0 14px rgba(56, 189, 248, 0.15)',
+        position: 'relative',
+        overflow: 'hidden',
       }}
     >
-      <div
-        style={{
-          width: '100%',
-          height: '24px',
-          background: 'linear-gradient(90deg, transparent 0%, rgba(12,10,9,0.72) 20%, rgba(12,10,9,0.72) 80%, transparent 100%)',
-          borderBottom: '1px solid rgba(205, 169, 98, 0.45)',
-          position: 'relative',
-          overflow: 'hidden',
-        }}
-      >
-        {COMPASS_POINTS.map((pt) => {
-          let diff = pt.deg - heading;
-          if (diff > 180) diff -= 360;
-          if (diff < -180) diff += 360;
-          if (Math.abs(diff) > 75) return null;
-          const leftPct = 50 + (diff * 2.4) / 3.2;
-          return (
-            <div
-              key={pt.label}
-              class="rpg-title"
-              style={{
-                position: 'absolute',
-                left: `${leftPct}%`,
-                top: '4px',
-                transform: 'translateX(-50%)',
-                fontSize: pt.major ? '12px' : '9.5px',
-                fontWeight: pt.major ? 800 : 600,
-                color: pt.label === 'N' ? '#bae6fd' : pt.major ? '#e5c47a' : '#a8a29e',
-                textShadow: '0 1px 4px #000',
-              }}
-            >
-              {pt.label}
-            </div>
-          );
+      <svg width="100%" height="100%" viewBox={`0 0 ${size} ${size}`}>
+        <circle cx={half} cy={half} r={half * 0.58} fill="none" stroke="rgba(148, 163, 184, 0.18)" strokeWidth="1" />
+        <line x1={half} y1="6" x2={half} y2={size - 6} stroke="rgba(148, 163, 184, 0.12)" strokeWidth="1" />
+        <line x1="6" y1={half} x2={size - 6} y2={half} stroke="rgba(148, 163, 184, 0.12)" strokeWidth="1" />
+
+        {blips.map((b) => {
+          const sx = half + (b.dx / mapRange) * (half - 10);
+          const sy = half + (b.dz / mapRange) * (half - 10);
+          if (Math.hypot(sx - half, sy - half) > half - 7) return null;
+          if (b.tier === 'dummy') {
+            return <rect key={b.id} x={sx - 2.5} y={sy - 2.5} width="5" height="5" fill="#fbbf24" transform={`rotate(45 ${sx} ${sy})`} />;
+          }
+          if (b.tier === 'elite') {
+            return <circle key={b.id} cx={sx} cy={sy} r="4" fill="#c084fc" stroke="#fff" strokeWidth="1" />;
+          }
+          if (b.tier === 'gather') {
+            return <circle key={b.id} cx={sx} cy={sy} r="2.5" fill="#4ade80" />;
+          }
+          if (b.tier === 'fish') {
+            return <circle key={b.id} cx={sx} cy={sy} r="3.5" fill="#38bdf8" />;
+          }
+          if (b.tier === 'cook') {
+            return <rect key={b.id} x={sx - 2.5} y={sy - 2.5} width="5" height="5" fill="#fb923c" />;
+          }
+          return <circle key={b.id} cx={sx} cy={sy} r="2.8" fill="#f87171" />;
         })}
-      </div>
-      <div
-        class="rpg-title"
-        style={{
-          fontSize: '10px',
-          letterSpacing: '2.5px',
-          color: 'rgba(241, 224, 186, 0.85)',
-          marginTop: '3px',
-          textShadow: '0 1px 5px #000',
-        }}
-      >
-        FROSTERN · NORTHERN REACHES
-      </div>
+
+        <circle cx={half} cy={half} r="3.5" fill="#38bdf8" stroke="#ffffff" strokeWidth="1.5" />
+      </svg>
+      <span style={{ position: 'absolute', top: '2px', left: '50%', transform: 'translateX(-50%)', fontSize: '9px', fontWeight: 900, color: '#7dd3fc' }}>N</span>
     </div>
   );
 }
 
-function CircularMinimap({ blips, cameraYaw }: { blips: MinimapBlip[]; cameraYaw: number }) {
-  const size = 114;
-  const r = size / 2;
-  const mapRange = 42;
-  const arrowDeg = (-cameraYaw * 180) / Math.PI;
+const TOAST_COLORS: Record<LootToast['rarity'], string> = {
+  silver: '#facc15',
+  common: '#38bdf8',
+  uncommon: '#c084fc',
+  rare: '#facc15',
+  epic: '#ef4444',
+  level: '#fde047',
+};
+
+export function Hud({
+  snap,
+  onToggleGender,
+  onOpenModal,
+}: {
+  snap: HudSnapshot;
+  onToggleGender?: () => void;
+  onOpenModal?: (m: ActiveModal) => void;
+}) {
+  const hpPct = (snap.hp / Math.max(1, snap.maxHp)) * 100;
+  const spPct = (snap.sp / Math.max(1, snap.maxSp)) * 100;
+  const stamPct = (snap.stamina / Math.max(1, snap.maxStamina)) * 100;
+  const xpPct = Math.min(100, (snap.xp / Math.max(1, snap.xpToNext)) * 100);
+  const gs = Math.round(snap.ap + snap.dp);
+
+  const questGoal = Math.max(20, Math.ceil((snap.kills + 1) / 20) * 20);
+  const questProg = snap.kills - (questGoal - 20);
 
   return (
-    <div style={{ width: `${size}px`, height: `${size}px`, position: 'relative' }}>
-      <div
-        style={{
-          position: 'absolute',
-          inset: '14%',
-          borderRadius: '50%',
-          background: 'radial-gradient(circle, rgba(20, 28, 38, 0.88) 0%, rgba(8, 12, 18, 0.96) 100%)',
-          overflow: 'hidden',
-        }}
-      >
-        <svg width="100%" height="100%" viewBox={`0 0 ${size} ${size}`}>
-          <circle cx={r} cy={r} r={r * 0.55} fill="none" stroke="rgba(229,196,122,0.14)" strokeWidth="1" />
-          {blips.map((b) => {
-            const sx = r + (b.dx / mapRange) * (r - 12);
-            const sy = r + (b.dz / mapRange) * (r - 12);
-            if (Math.hypot(sx - r, sy - r) > r - 8) return null;
-            if (b.tier === 'dummy') {
-              return <rect key={b.id} x={sx - 3} y={sy - 3} width="6" height="6" fill="#e5c47a" transform={`rotate(45 ${sx} ${sy})`} />;
-            }
-            if (b.tier === 'elite') {
-              return <circle key={b.id} cx={sx} cy={sy} r="4.5" fill="#c084fc" stroke="#fff" strokeWidth="1" />;
-            }
-            if (b.tier === 'gather') {
-              return <circle key={b.id} cx={sx} cy={sy} r="2.6" fill="#4ade80" />;
-            }
-            if (b.tier === 'fish') {
-              return <circle key={b.id} cx={sx} cy={sy} r="4" fill="#38bdf8" stroke="#bae6fd" strokeWidth="1" />;
-            }
-            if (b.tier === 'cook') {
-              return <rect key={b.id} x={sx - 2.5} y={sy - 2.5} width="5" height="5" fill="#fb923c" />;
-            }
-            return <circle key={b.id} cx={sx} cy={sy} r="2.8" fill="#ef4444" />;
-          })}
-          <g transform={`translate(${r}, ${r}) rotate(${arrowDeg})`}>
-            <polygon points="0,-7 5,5 0,2 -5,5" fill="#e5c47a" stroke="#000" strokeWidth="1" />
-          </g>
-        </svg>
-      </div>
-      {/* Real Photoreal Iron & Gold Orb Frame around Minimap! */}
-      <img
-        src={`${UI_BASE}/dark_iron_gold/1x/orbs/orb_frame.png`}
-        alt=""
-        style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'contain', pointerEvents: 'none' }}
-      />
-    </div>
-  );
-}
-
-export function Hud({ snap }: { snap: HudSnapshot }) {
-  const hpPct = Math.max(0, Math.min(100, (snap.hp / snap.maxHp) * 100));
-  const spPct = Math.max(0, Math.min(100, (snap.sp / snap.maxSp) * 100));
-  const stPct = Math.max(0, Math.min(100, (snap.stamina / snap.maxStamina) * 100));
-  const xpPct = Math.max(0, Math.min(100, (snap.xp / Math.max(1, snap.xpToNext)) * 100));
-
-  return (
-    <div style={{ position: 'fixed', inset: 0, pointerEvents: 'none' }}>
-      <div class="frost-vignette" />
-
-      {/* Floating Mob Nameplates */}
+    <div style={{ position: 'fixed', inset: 0, pointerEvents: 'none', userSelect: 'none' }}>
+      {/* World-projected Monster Nameplates & Slim HP Bars */}
       {snap.mobBars.map((m) => (
         <div
           key={m.id}
@@ -276,490 +172,461 @@ export function Hud({ snap }: { snap: HudSnapshot }) {
             left: `${m.x}px`,
             top: `${m.y}px`,
             transform: 'translate(-50%, -100%)',
-            width: m.tier === 'elite' ? '138px' : '96px',
+            width: m.tier === 'elite' ? '118px' : '90px',
             textAlign: 'center',
           }}
         >
           <div
             style={{
-              fontSize: '11px',
-              fontWeight: 700,
-              color: m.tier === 'elite' ? '#f0abfc' : m.tier === 'dummy' ? '#fde68a' : '#f8fafc',
-              textShadow: '0 1px 4px #000',
+              fontSize: m.tier === 'elite' ? '11px' : '10px',
+              fontWeight: 800,
+              color: m.tier === 'elite' ? '#e9d5ff' : '#f8fafc',
+              textShadow: '0 1px 3px #000, 0 0 2px #000',
+              marginBottom: '2px',
               whiteSpace: 'nowrap',
             }}
           >
-            {m.tier === 'elite' ? '★ ' : ''}
-            {m.name} <span style={{ color: '#cbd5e1', fontSize: '9.5px' }}>Lv.{m.level}</span>
+            {m.name} Lv.{m.level}
           </div>
-          {m.tier !== 'dummy' && (
-            <div class="rpg-bar-track" style={{ height: '6px', marginTop: '2px' }}>
-              <div
-                class="rpg-bar-fill-tex"
-                style={{
-                  width: `${(m.hp / m.maxHp) * 100}%`,
-                  filter: m.tier === 'elite' ? 'hue-rotate(275deg) saturate(1.3)' : undefined,
-                }}
-              />
-            </div>
-          )}
-          {m.ccState && (
-            <div style={{ fontSize: '9.5px', fontWeight: 900, color: '#fde047', textShadow: '0 1px 4px #000', letterSpacing: '0.8px' }}>
-              {m.ccState}
-            </div>
-          )}
+          <div
+            style={{
+              height: m.tier === 'elite' ? '6px' : '4px',
+              background: 'rgba(6, 10, 18, 0.8)',
+              borderRadius: '2px',
+              overflow: 'hidden',
+              border: `1px solid ${m.tier === 'elite' ? 'rgba(192,132,252,0.7)' : 'rgba(255,255,255,0.28)'}`,
+            }}
+          >
+            <div
+              style={{
+                width: `${Math.max(0, (m.hp / m.maxHp) * 100)}%`,
+                height: '100%',
+                background: m.tier === 'elite' ? 'linear-gradient(90deg,#9333ea,#e879f9)' : 'linear-gradient(90deg,#dc2626,#f87171)',
+              }}
+            />
+          </div>
         </div>
       ))}
 
       {/* Floating Damage Numbers */}
-      {snap.floatingNumbers.map((fn) => (
-        <div
-          key={fn.id}
-          style={{
-            position: 'fixed',
-            left: `${fn.x}px`,
-            top: `${fn.y}px`,
-            transform: 'translate(-50%, -50%)',
-            opacity: Math.min(1, (fn.life / fn.maxLife) * 1.6),
-            textAlign: 'center',
-            textShadow: '0 2px 6px rgba(0,0,0,0.95)',
-          }}
-        >
-          {fn.subTag && (
-            <div class="rpg-title" style={{ fontSize: '10px', fontWeight: 800, color: '#fde68a' }}>
-              {fn.subTag}
-            </div>
-          )}
+      {snap.floatingNumbers.map((f) => {
+        const opacity = Math.min(1, f.life / (f.maxLife * 0.45));
+        return (
           <div
+            key={f.id}
             style={{
-              fontSize: fn.isCrit ? '26px' : '17px',
+              position: 'fixed',
+              left: `${f.x}px`,
+              top: `${f.y}px`,
+              transform: `translate(-50%, -50%) scale(${f.isCrit ? 1.24 : 1})`,
+              opacity,
+              textAlign: 'center',
               fontWeight: 900,
-              color: fn.isGuard ? '#7dd3fc' : fn.isCrit ? '#fb923c' : '#fff',
+              fontSize: f.isCrit ? '24px' : '17px',
+              color: f.isGuard ? '#38bdf8' : f.isCrit ? '#fde047' : '#ffffff',
+              textShadow: f.isCrit ? '0 2px 6px rgba(180,83,9,0.95), 0 0 3px #000' : '0 2px 4px rgba(0,0,0,0.95)',
             }}
           >
-            {fn.text}
+            {f.text}
+            {f.subTag && (
+              <div style={{ fontSize: '10px', letterSpacing: '0.8px', color: '#bae6fd', textShadow: '0 1px 3px #000' }}>
+                {f.subTag}
+              </div>
+            )}
           </div>
-        </div>
-      ))}
+        );
+      })}
 
-      <div class="crosshair" />
-      <CompassBar cameraYaw={snap.cameraYaw} />
-
-      {/* Top-Left: BDO-Minimalist Character Header (NO clunky box!) */}
-      <div style={{ position: 'fixed', top: '14px', left: '18px', width: '250px', textShadow: '0 2px 5px rgba(0,0,0,0.95)' }}>
-        <div style={{ display: 'flex', alignItems: 'baseline', gap: '8px', marginBottom: '4px' }}>
-          <span class="rpg-title" style={{ fontSize: '20px', fontWeight: 800, color: '#e5c47a' }}>
-            LV.{snap.level}
-          </span>
-          <span class="rpg-title" style={{ fontSize: '13px', fontWeight: 700, color: '#f8fafc' }}>
-            WARRIOR
-          </span>
-          <span style={{ fontSize: '10px', color: '#cbd5e1', marginLeft: 'auto' }}>
-            {snap.stance === 'main' ? 'Sword & Shield' : 'Greatsword'}
-          </span>
-        </div>
-        <div style={{ fontSize: '10.5px', color: '#e2e8f0', marginBottom: '5px' }}>
-          AP <b>{snap.ap}</b> · DP <b>{snap.dp}</b> · GS <b style={{ color: '#e5c47a' }}>{snap.ap + snap.dp}</b> · FS <b style={{ color: '#fb923c' }}>+{snap.failstack}</b> · EN <b style={{ color: '#4ade80' }}>{snap.energy}/{snap.maxEnergy}</b>
-        </div>
-
-        {/* Slim Textured XP Bar */}
-        <div class="rpg-bar-track" style={{ height: '6px', marginBottom: '3px' }}>
-          <div class="rpg-bar-fill-tex rpg-bar-fill-xp" style={{ width: `${xpPct}%` }} />
-        </div>
-        <div style={{ fontSize: '9.5px', color: '#cbd5e1', display: 'flex', justifyContent: 'space-between' }}>
-          <span>XP {xpPct.toFixed(0)}%</span>
-          <span>{snap.xp} / {snap.xpToNext}</span>
+      {/* TOP-LEFT: Dragon Nest / RO3 Sleek Dark-Glass Portrait + Slim HP / SP Bars */}
+      <div style={{ position: 'fixed', top: '12px', left: '14px', display: 'flex', alignItems: 'flex-start', gap: '8px', pointerEvents: 'auto' }}>
+        <div
+          style={{
+            width: '56px',
+            height: '56px',
+            borderRadius: '50%',
+            border: '2px solid #38bdf8',
+            background: 'radial-gradient(circle, #1e293b 0%, #090d16 100%)',
+            boxShadow: '0 0 12px rgba(56, 189, 248, 0.35), 0 4px 10px rgba(0,0,0,0.5)',
+            overflow: 'hidden',
+            position: 'relative',
+            flexShrink: 0,
+          }}
+        >
+          <img
+            src={snap.activeModel === 'male' ? '/assets/2d/hero_male.png' : '/assets/2d/hero_female.png'}
+            alt="Hero"
+            style={{ width: '138%', height: '138%', objectFit: 'cover', objectPosition: '50% 8%', transform: 'translate(-13%, 2%)' }}
+          />
         </div>
 
-        {snap.buffs.length > 0 && (
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px', marginTop: '6px' }}>
-            {snap.buffs.map((b) => {
-              const mins = Math.floor(b.remainingSec / 60);
-              const secs = Math.floor(b.remainingSec % 60).toString().padStart(2, '0');
-              return (
-                <div
-                  key={b.group}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', minWidth: '216px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px', textShadow: '0 1px 4px #000' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+              <span style={{ fontSize: '11px', fontWeight: 900, color: '#38bdf8', background: 'rgba(10,16,26,0.82)', padding: '1px 6px', borderRadius: '4px', border: '1px solid rgba(56,189,248,0.45)' }}>
+                Lv.{snap.level}
+              </span>
+              <span style={{ fontSize: '12.5px', fontWeight: 800, color: '#f8fafc' }}>Frostern</span>
+              {onToggleGender && (
+                <button
+                  onClick={onToggleGender}
                   style={{
-                    fontSize: '10px',
-                    padding: '2px 7px',
-                    background: 'rgba(20, 45, 28, 0.85)',
-                    border: '1px solid rgba(74, 222, 128, 0.55)',
-                    borderRadius: '3px',
-                    color: '#bbf7d0',
+                    cursor: 'pointer',
+                    fontSize: '9.5px',
+                    fontWeight: 800,
+                    padding: '1px 6px',
+                    borderRadius: '4px',
+                    border: '1px solid rgba(148,163,184,0.4)',
+                    background: 'rgba(15, 23, 42, 0.78)',
+                    color: snap.activeModel === 'male' ? '#7dd3fc' : '#f9a8d4',
                   }}
                 >
-                  🍲 {b.name} ({mins}:{secs})
+                  {snap.activeModel === 'male' ? '♂ ชาย' : '♀ หญิง'}
+                </button>
+              )}
+            </div>
+            <span style={{ fontSize: '11px', fontWeight: 800, color: '#fbbf24' }}>
+              {snap.silver.toLocaleString()} G
+            </span>
+          </div>
+
+          {/* Slim Emerald HP Bar (Dragon Nest style!) */}
+          <div style={{ position: 'relative', height: '13px', background: 'rgba(6, 10, 18, 0.85)', borderRadius: '3px', overflow: 'hidden', border: '1px solid rgba(148, 163, 184, 0.35)' }}>
+            <div style={{ width: `${hpPct}%`, height: '100%', background: 'linear-gradient(90deg, #16a34a, #4ade80)', transition: 'width 80ms linear' }} />
+            <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'flex-end', paddingRight: '6px', fontSize: '9.5px', fontWeight: 900, color: '#fff', textShadow: '0 1px 2px #000' }}>
+              {Math.round(snap.hp)} / {snap.maxHp}
+            </div>
+          </div>
+
+          {/* Slim Cyan SP Bar */}
+          <div style={{ position: 'relative', height: '11px', background: 'rgba(6, 10, 18, 0.85)', borderRadius: '3px', overflow: 'hidden', border: '1px solid rgba(148, 163, 184, 0.35)' }}>
+            <div style={{ width: `${spPct}%`, height: '100%', background: 'linear-gradient(90deg, #0284c7, #38bdf8)', transition: 'width 80ms linear' }} />
+            <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'flex-end', paddingRight: '6px', fontSize: '9px', fontWeight: 800, color: '#fff', textShadow: '0 1px 2px #000' }}>
+              {Math.round(snap.sp)} / {snap.maxSp}
+            </div>
+          </div>
+
+          {/* Minimal Stat Strip + Buffs */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '10px', fontWeight: 700, color: '#cbd5e1', textShadow: '0 1px 3px #000' }}>
+            <span>AP <b style={{ color: '#f87171' }}>{snap.ap}</b></span>
+            <span>DP <b style={{ color: '#60a5fa' }}>{snap.dp}</b></span>
+            <span>GS <b style={{ color: '#fbbf24' }}>{gs}</b></span>
+            <span>EN <b style={{ color: '#4ade80' }}>{snap.energy}</b></span>
+          </div>
+
+          {snap.buffs.length > 0 && (
+            <div style={{ display: 'flex', gap: '4px', flexWrap: 'wrap', marginTop: '2px' }}>
+              {snap.buffs.map((b) => (
+                <div
+                  key={b.itemId}
+                  style={{
+                    ...DN_GLASS,
+                    padding: '2px 7px',
+                    borderRadius: '4px',
+                    fontSize: '10px',
+                    color: '#4ade80',
+                  }}
+                >
+                  🍲 {b.name} {Math.ceil(b.remainingSec)}s
                 </div>
-              );
-            })}
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* TOP-CENTER: Locked Target Enemy Frame + Protection Pill */}
+      <div
+        style={{
+          position: 'fixed',
+          top: '12px',
+          left: '50%',
+          transform: 'translateX(-50%)',
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          gap: '5px',
+        }}
+      >
+        {snap.lockedTarget && (
+          <div style={{ ...DN_GLASS, borderRadius: '6px', padding: '5px 14px', minWidth: '240px', textAlign: 'center' }}>
+            <div style={{ fontSize: '11.5px', fontWeight: 800, color: '#f8fafc', marginBottom: '3px' }}>
+              🎯 {snap.lockedTarget.name} <span style={{ color: '#38bdf8' }}>Lv.{snap.lockedTarget.level}</span>
+            </div>
+            <div style={{ position: 'relative', height: '10px', background: '#090d16', borderRadius: '2px', overflow: 'hidden', border: '1px solid rgba(248,113,113,0.45)' }}>
+              <div
+                style={{
+                  width: `${Math.max(0, (snap.lockedTarget.hp / Math.max(1, snap.lockedTarget.maxHp)) * 100)}%`,
+                  height: '100%',
+                  background: snap.lockedTarget.tier === 'elite' ? 'linear-gradient(90deg,#9333ea,#e879f9)' : 'linear-gradient(90deg,#b91c1c,#f87171)',
+                }}
+              />
+              <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '9px', fontWeight: 900, color: '#fff' }}>
+                {Math.ceil(snap.lockedTarget.hp)} / {snap.lockedTarget.maxHp}
+              </div>
+            </div>
           </div>
         )}
 
         {snap.protection !== 'none' && (
           <div
-            class="rpg-title"
             style={{
-              marginTop: '6px',
-              display: 'inline-block',
-              fontSize: '10px',
-              fontWeight: 800,
-              padding: '2px 8px',
-              background: 'rgba(18, 12, 8, 0.85)',
-              border: '1px solid #e5c47a',
-              color: '#fde68a',
+              padding: '2px 10px',
+              borderRadius: '4px',
+              fontSize: '10.5px',
+              fontWeight: 900,
+              letterSpacing: '0.8px',
+              background: snap.protection === 'superArmor' ? 'rgba(217,119,6,0.9)' : snap.protection === 'forwardGuard' ? 'rgba(2,132,199,0.9)' : 'rgba(13,148,136,0.9)',
+              color: '#fff',
+              border: '1px solid rgba(255,255,255,0.45)',
             }}
           >
-            ◈ {snap.protection === 'superArmor' ? 'SUPER ARMOR' : snap.protection === 'forwardGuard' ? 'FORWARD GUARD' : 'I-FRAME'}
+            {snap.protection === 'superArmor' ? '◆ SUPER ARMOR' : snap.protection === 'forwardGuard' ? '◈ FORWARD GUARD' : '◇ INVINCIBLE'}
           </div>
         )}
       </div>
 
-      {/* Top-Right: Photoreal Iron-Framed Minimap + Minimal Stats */}
-      <div style={{ position: 'fixed', top: '12px', right: '14px', display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '4px' }}>
-        <CircularMinimap blips={snap.minimapBlips} cameraYaw={snap.cameraYaw} />
-        <div style={{ fontSize: '10.5px', textAlign: 'right', textShadow: '0 1px 4px #000', color: '#e2e8f0', lineHeight: 1.4 }}>
-          <div>FPS <b>{snap.fps}</b> · {snap.simMs}ms · Kills <b>{snap.kills}</b></div>
-          <div style={{ color: '#e5c47a' }}>DPS (5s): <b>{snap.dummyDps.toLocaleString()}</b></div>
+      {/* TOP-RIGHT: Minimalist Icon Bar + Circular Radar Minimap + Dark Translucent Quest List (RO3 / Dragon Nest style!) */}
+      <div style={{ position: 'fixed', top: '12px', right: '14px', display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '6px' }}>
+        <div style={{ display: 'flex', alignItems: 'flex-start', gap: '8px' }}>
+          {onOpenModal && (
+            <div style={{ display: 'flex', gap: '5px', pointerEvents: 'auto', marginTop: '4px' }}>
+              {(
+                [
+                  ['inventory', '🎒', 'กระเป๋า'],
+                  ['shop', '🏪', 'ร้านค้า'],
+                  ['enhance', '⚒️', 'ตีบวก'],
+                  ['life', '🍲', 'คราฟ'],
+                ] as const
+              ).map(([m, icon, label]) => (
+                <button
+                  key={m}
+                  onClick={() => onOpenModal(m)}
+                  style={{
+                    ...DN_GLASS,
+                    cursor: 'pointer',
+                    width: '42px',
+                    height: '42px',
+                    borderRadius: '8px',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    padding: '2px',
+                  }}
+                >
+                  <span style={{ fontSize: '15px', lineHeight: 1 }}>{icon}</span>
+                  <span style={{ fontSize: '8.5px', fontWeight: 700, color: '#cbd5e1', marginTop: '2px' }}>{label}</span>
+                </button>
+              ))}
+            </div>
+          )}
+          <RadarMinimap blips={snap.minimapBlips} />
+        </div>
+
+        <div style={{ ...DN_GLASS, padding: '2px 10px', borderRadius: '4px', fontSize: '10.5px', fontWeight: 700, color: '#bae6fd' }}>
+          เมืองศาลเจ้า · ป่าซากุระ · {snap.fps} FPS
+        </div>
+
+        {/* Sleek Dark Translucent Quest Tracker (RO3 / Dragon Nest right edge) */}
+        <div style={{ ...DN_GLASS, width: '196px', borderRadius: '6px', padding: '7px 10px', marginTop: '4px' }}>
+          <div style={{ fontSize: '10.5px', fontWeight: 800, color: '#fbbf24', marginBottom: '3px', display: 'flex', justifyContent: 'space-between' }}>
+            <span>[หลัก] ล่าโยไคป่าซากุระ</span>
+            <span style={{ color: '#38bdf8' }}>{questProg}/20</span>
+          </div>
+          <div style={{ fontSize: '10px', color: '#cbd5e1', marginBottom: '4px' }}>
+            กำจัดมอนสเตอร์ครบ {questGoal} ตัว (สะสม {snap.kills})
+          </div>
+          <div style={{ height: '4px', background: 'rgba(255,255,255,0.1)', borderRadius: '2px', overflow: 'hidden' }}>
+            <div style={{ width: `${Math.min(100, (questProg / 20) * 100)}%`, height: '100%', background: 'linear-gradient(90deg, #38bdf8, #4ade80)' }} />
+          </div>
         </div>
       </div>
 
-      {/* Right-Center: BDO Combo Counter */}
+      {/* Combo Counter */}
       {snap.comboHits > 0 && (
-        <div
-          key={snap.comboHits}
-          class="combo-pop"
-          style={{
-            position: 'fixed',
-            right: '36px',
-            top: '42%',
-            textAlign: 'right',
-            textShadow: '0 3px 12px rgba(0,0,0,0.95)',
-          }}
-        >
-          <div class="rpg-title" style={{ fontSize: '46px', fontWeight: 900, color: '#e5c47a', lineHeight: 0.95 }}>
-            {snap.comboHits} <span style={{ fontSize: '15px', color: '#bae6fd' }}>HITS</span>
+        <div style={{ position: 'fixed', right: '22px', top: '52%', textAlign: 'right' }}>
+          <div style={{ fontSize: '34px', fontWeight: 900, color: '#38bdf8', lineHeight: 1, textShadow: '0 2px 10px rgba(2,132,199,0.85), 0 0 3px #000' }}>
+            {snap.comboHits} HITS
           </div>
-          <div style={{ height: '2px', margin: '4px 0', background: 'linear-gradient(90deg, transparent, #e5c47a)' }} />
-          <div style={{ fontSize: '15px', fontWeight: 800, color: '#fff' }}>รวม {snap.comboDamage.toLocaleString()}</div>
-          <div style={{ fontSize: '11px', color: '#cbd5e1' }}>{snap.comboSkill}</div>
+          <div style={{ fontSize: '13px', fontWeight: 800, color: '#f8fafc', textShadow: '0 2px 4px #000' }}>
+            {snap.comboDamage.toLocaleString()} DMG
+          </div>
+          <div style={{ fontSize: '10.5px', fontWeight: 700, color: '#bae6fd', textShadow: '0 1px 3px #000' }}>
+            {snap.comboSkill}
+          </div>
         </div>
       )}
 
-      {/* Bottom-Left: Minimal Controls Hint (H to toggle) */}
-      <div
-        style={{
-          position: 'fixed',
-          bottom: '12px',
-          left: '16px',
-          fontSize: '10.5px',
-          lineHeight: 1.5,
-          color: '#e2e8f0',
-          textShadow: '0 1px 4px #000',
-        }}
-      >
-        <div style={{ color: '#e5c47a', fontWeight: 700 }}>
-          [H] {snap.showControls ? 'ซ่อนปุ่ม' : 'ดูปุ่มควบคุม'} · [I] กระเป๋า · [B] ร้านค้า · [N] ตีบวก · [L] Life Skill
-        </div>
-        {snap.showControls && (
-          <div style={{ opacity: 0.88 }}>
-            <div>WASD เดิน · Shift+W วิ่ง · Shift+A/D/S หลบ · [R] เก็บของ/ตกปลา · Ctrl ปลดเมาส์</div>
-            <div>LMB×3 คอมโบ · RMB/F หนัก · Shift+LMB/Q AoE · Shift+RMB/E พุ่ง · C สลับ</div>
-          </div>
-        )}
-      </div>
-
-      {/* Bottom-Center: DIABLO / DARK FANTASY ORBS + SKILL BAR + STAMINA */}
-      <div
-        style={{
-          position: 'fixed',
-          bottom: '10px',
-          left: '50%',
-          transform: 'translateX(-50%)',
-          display: 'flex',
-          alignItems: 'flex-end',
-          gap: '10px',
-        }}
-      >
-        {/* Left: Real Photoreal HP Orb */}
-        <ResourceOrb pct={hpPct} label="HP" value={snap.hp} max={snap.maxHp} />
-
-        {/* Center: Stamina Bar + Iron-Framed Skill Slots */}
-        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '6px', paddingBottom: '6px' }}>
-          <div style={{ width: '100%', display: 'flex', alignItems: 'center', gap: '6px' }}>
-            <span class="rpg-title" style={{ fontSize: '9px', color: '#86efac', textShadow: '0 1px 3px #000' }}>ST</span>
-            <div class="rpg-bar-track" style={{ flex: 1, height: '8px' }}>
-              <div class="rpg-bar-fill-tex rpg-bar-fill-st" style={{ width: `${stPct}%` }} />
-            </div>
-          </div>
-
-          <div style={{ display: 'flex', alignItems: 'flex-end', gap: '5px' }}>
-            <div class="skill-slot" style={{ width: '50px', height: '50px', borderColor: '#b91c1c' }}>
-              <span class="keycap">1</span>
-              <div style={{ fontSize: '10px', fontWeight: 800, color: '#fca5a5' }}>Pot</div>
-              <div style={{ fontSize: '9px', color: '#e2e8f0' }}>×{snap.potionCount}</div>
-            </div>
-            <div class="skill-slot" style={{ width: '50px', height: '50px', borderColor: '#16a34a' }}>
-              <span class="keycap">2</span>
-              <div style={{ fontSize: '10px', fontWeight: 800, color: '#86efac' }}>Food</div>
-              <div style={{ fontSize: '9px', color: '#e2e8f0' }}>×{snap.foodCount}</div>
-            </div>
-
-            {snap.skills.map(({ def, cd, keyLabel }) => (
-              <div key={def.id} class={`skill-slot ${cd > 0 ? 'on-cd' : ''}`}>
-                <span class="keycap">{keyLabel}</span>
-                <div
-                  style={{
-                    fontSize: '10px',
-                    fontWeight: 700,
-                    color: '#f3efe6',
-                    textAlign: 'center',
-                    lineHeight: 1.15,
-                    textShadow: '0 1px 3px #000',
-                  }}
-                >
-                  {def.name}
-                </div>
-                {cd > 0 && (
-                  <div
-                    style={{
-                      position: 'absolute',
-                      inset: 0,
-                      background: 'rgba(8, 6, 5, 0.78)',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      fontSize: '18px',
-                      fontWeight: 900,
-                      color: '#fde68a',
-                    }}
-                  >
-                    {cd.toFixed(1)}
-                  </div>
-                )}
-              </div>
-            ))}
-
-            <div class="skill-slot" style={{ width: '50px', height: '50px', borderColor: '#38bdf8' }}>
-              <span class="keycap">C</span>
-              <div style={{ fontSize: '10px', fontWeight: 800, color: '#bae6fd' }}>Swap</div>
-              <div style={{ fontSize: '8.5px', color: '#94a3b8' }}>Stance</div>
-            </div>
-          </div>
-        </div>
-
-        {/* Right: Real Photoreal SP Orb (Glacial Blue) */}
-        <ResourceOrb pct={spPct} label="SP" value={snap.sp} max={snap.maxSp} blue />
-      </div>
-
-      {/* Bottom-Right: Silver + Auto-Loot Feed */}
-      <div style={{ position: 'fixed', bottom: '12px', right: '16px', display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '3px' }}>
+      {/* Loot Toasts (Bottom-Left Dark Translucent Feed) */}
+      <div style={{ position: 'fixed', left: '14px', bottom: '64px', display: 'flex', flexDirection: 'column', gap: '3px', maxWidth: '280px' }}>
         {snap.lootToasts.map((t) => (
           <div
             key={t.id}
             style={{
-              padding: '2px 8px',
-              background: 'rgba(10, 8, 7, 0.78)',
-              borderLeft: '2px solid #e5c47a',
+              background: 'rgba(10, 16, 26, 0.72)',
+              borderLeft: `3px solid ${TOAST_COLORS[t.rarity]}`,
+              padding: '3px 9px',
+              borderRadius: '0 4px 4px 0',
               fontSize: '11px',
               fontWeight: 700,
-              color:
-                t.rarity === 'level'
-                  ? '#fde047'
-                  : t.rarity === 'epic'
-                    ? '#c084fc'
-                    : t.rarity === 'rare'
-                      ? '#7dd3fc'
-                      : t.rarity === 'silver'
-                        ? '#e5c47a'
-                        : '#f1f5f9',
+              color: TOAST_COLORS[t.rarity],
               opacity: Math.min(1, t.life),
             }}
           >
             {t.text}
           </div>
         ))}
-        <div class="rpg-title" style={{ fontSize: '13px', fontWeight: 800, color: '#e5c47a', textShadow: '0 2px 5px #000' }}>
-          {snap.silver.toLocaleString()} SILVER
+      </div>
+
+      {/* Life Skill Prompt / Gathering / Fishing */}
+      {snap.nearbyPrompt && !snap.gathering && snap.fishing.phase === 'idle' && (
+        <div style={{ ...DN_GLASS, position: 'fixed', bottom: '88px', left: '50%', transform: 'translateX(-50%)', padding: '5px 14px', borderRadius: '6px', fontSize: '11.5px', fontWeight: 800, color: '#fde047' }}>
+          {snap.nearbyPrompt.name} · {snap.nearbyPrompt.hint}
+        </div>
+      )}
+
+      {snap.gathering && (
+        <div style={{ ...DN_GLASS, position: 'fixed', bottom: '92px', left: '50%', transform: 'translateX(-50%)', width: '240px', padding: '7px 12px', borderRadius: '6px', textAlign: 'center' }}>
+          <div style={{ fontSize: '11.5px', fontWeight: 800, color: '#4ade80', marginBottom: '4px' }}>
+            ⛏️ กำลังเก็บ {snap.gathering.nodeName}...
+          </div>
+          <div style={{ height: '7px', background: '#090d16', borderRadius: '3px', overflow: 'hidden' }}>
+            <div style={{ width: `${Math.min(100, (snap.gathering.elapsed / Math.max(0.1, snap.gathering.duration)) * 100)}%`, height: '100%', background: '#4ade80' }} />
+          </div>
+        </div>
+      )}
+
+      {snap.fishing.phase !== 'idle' && (
+        <div style={{ ...DN_GLASS, position: 'fixed', bottom: '92px', left: '50%', transform: 'translateX(-50%)', width: '280px', padding: '8px 12px', borderRadius: '6px', textAlign: 'center' }}>
+          <div style={{ fontSize: '12px', fontWeight: 800, color: '#38bdf8', marginBottom: '5px' }}>
+            {snap.fishing.phase === 'waiting' ? '🎣 กำลังรอปลากินเบ็ด...' : '🐟 กด [Space] ตอนเข็มเข้าแถบเขียว!'}
+          </div>
+          {snap.fishing.phase === 'minigame' && (
+            <div style={{ position: 'relative', height: '14px', background: '#090d16', borderRadius: '4px', overflow: 'hidden' }}>
+              <div style={{ position: 'absolute', left: `${snap.fishing.zoneStart * 100}%`, width: `${(snap.fishing.zoneEnd - snap.fishing.zoneStart) * 100}%`, top: 0, bottom: 0, background: '#22c55e' }} />
+              <div style={{ position: 'absolute', left: `${snap.fishing.cursor * 100}%`, top: 0, bottom: 0, width: '4px', background: '#fde047', transform: 'translateX(-50%)' }} />
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* BOTTOM-CENTER: Dragon Nest / RO3 Sleek Dark-Glass Beveled Skill Bar */}
+      <div
+        style={{
+          position: 'fixed',
+          bottom: '16px',
+          left: '50%',
+          transform: 'translateX(-50%)',
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          gap: '4px',
+        }}
+      >
+        <div style={{ width: '280px', height: '4px', background: 'rgba(6,10,18,0.7)', borderRadius: '2px', overflow: 'hidden' }}>
+          <div style={{ width: `${stamPct}%`, height: '100%', background: 'linear-gradient(90deg, #10b981, #38bdf8)' }} />
+        </div>
+
+        <div style={{ ...DN_GLASS, display: 'flex', alignItems: 'center', gap: '5px', padding: '5px 8px', borderRadius: '8px' }}>
+          {/* [1] Potion */}
+          <div style={{ width: '44px', height: '44px', borderRadius: '6px', background: 'rgba(20, 28, 42, 0.95)', border: '1px solid rgba(244, 63, 94, 0.55)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', position: 'relative' }}>
+            <span style={{ position: 'absolute', top: '1px', left: '4px', fontSize: '8.5px', fontWeight: 800, color: '#fda4af' }}>1</span>
+            <span style={{ fontSize: '16px', lineHeight: 1 }}>🧪</span>
+            <span style={{ fontSize: '9px', fontWeight: 800, color: '#f8fafc' }}>{snap.potionCount}</span>
+          </div>
+
+          {/* [2] Food */}
+          <div style={{ width: '44px', height: '44px', borderRadius: '6px', background: 'rgba(20, 28, 42, 0.95)', border: '1px solid rgba(251, 191, 36, 0.55)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', position: 'relative' }}>
+            <span style={{ position: 'absolute', top: '1px', left: '4px', fontSize: '8.5px', fontWeight: 800, color: '#fde68a' }}>2</span>
+            <span style={{ fontSize: '16px', lineHeight: 1 }}>🍲</span>
+            <span style={{ fontSize: '9px', fontWeight: 800, color: '#f8fafc' }}>{snap.foodCount}</span>
+          </div>
+
+          <div style={{ width: '1px', height: '32px', background: 'rgba(148,163,184,0.25)', margin: '0 2px' }} />
+
+          {/* Skill Slots with real sliced 6x6 Glowing Skill Icons! */}
+          {snap.skills.map((s) => {
+            const onCd = s.cd > 0.05;
+            return (
+              <div
+                key={s.def.id}
+                title={s.def.name}
+                style={{
+                  width: '48px',
+                  height: '48px',
+                  borderRadius: '7px',
+                  background: '#090d16',
+                  border: `1.5px solid ${onCd ? 'rgba(100,116,139,0.45)' : 'rgba(56,189,248,0.7)'}`,
+                  position: 'relative',
+                  overflow: 'hidden',
+                }}
+              >
+                <img
+                  src={getSkillIconUrl(s.def.id)}
+                  alt={s.def.name}
+                  style={{
+                    width: '100%',
+                    height: '100%',
+                    objectFit: 'cover',
+                    opacity: onCd ? 0.35 : 1,
+                    filter: onCd ? 'grayscale(0.8)' : 'none',
+                  }}
+                />
+                <span
+                  style={{
+                    position: 'absolute',
+                    top: '1px',
+                    left: '3px',
+                    fontSize: '8px',
+                    fontWeight: 900,
+                    color: '#e0f2fe',
+                    textShadow: '0 1px 3px #000, 0 0 2px #000',
+                  }}
+                >
+                  {s.keyLabel}
+                </span>
+                {onCd && (
+                  <div
+                    style={{
+                      position: 'absolute',
+                      inset: 0,
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      fontSize: '13px',
+                      fontWeight: 900,
+                      color: '#fde047',
+                      textShadow: '0 1px 4px #000',
+                    }}
+                  >
+                    {s.cd.toFixed(1)}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+
+          <div style={{ width: '1px', height: '32px', background: 'rgba(148,163,184,0.25)', margin: '0 2px' }} />
+
+          {/* [C] Stance */}
+          <div style={{ width: '44px', height: '44px', borderRadius: '6px', background: 'rgba(15, 35, 58, 0.95)', border: '1px solid rgba(56, 189, 248, 0.65)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
+            <span style={{ fontSize: '9.5px', fontWeight: 900, color: '#38bdf8' }}>C</span>
+            <span style={{ fontSize: '8.5px', fontWeight: 700, color: '#e2e8f0' }}>{snap.stance === 'main' ? 'Sword' : 'GS'}</span>
+          </div>
         </div>
       </div>
 
-      {snap.loadingModelLabel && (
-        <div
-          style={{
-            position: 'fixed',
-            top: '96px',
-            left: '50%',
-            transform: 'translateX(-50%)',
-            padding: '5px 14px',
-            background: 'rgba(12, 10, 9, 0.85)',
-            border: '1px solid #8a7042',
-            fontSize: '12px',
-            color: '#bae6fd',
-          }}
-        >
-          {snap.loadingModelLabel}
+      {/* Slim Controls Strip (Bottom-Left) */}
+      {snap.showControls && (
+        <div style={{ position: 'fixed', bottom: '16px', left: '14px', fontSize: '10px', color: 'rgba(226, 232, 240, 0.78)', textShadow: '0 1px 3px #000', lineHeight: 1.4 }}>
+          <div><b>WASD</b> เดิน · <b>Shift</b> แดช · <b>เมาส์ชี้ทิศ+LMB/RMB/Q/E</b> ฟัน 360° · <b>Tab</b> ล็อคเป้า · <b>H</b> ซ่อน</div>
         </div>
       )}
 
-      {/* Life Skill Center-Bottom Overlay: Nearby Prompt, Gathering, Crafting, Fishing Minigame */}
-      {(snap.nearbyPrompt || snap.gathering || snap.crafting || snap.fishing.phase !== 'idle') && (
-        <div
-          style={{
-            position: 'fixed',
-            bottom: '132px',
-            left: '50%',
-            transform: 'translateX(-50%)',
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            gap: '6px',
-            minWidth: '280px',
-          }}
-        >
-          {snap.fishing.phase !== 'idle' && (
-            <div
-              style={{
-                width: '320px',
-                padding: '10px 14px',
-                background: 'rgba(8, 15, 26, 0.9)',
-                border: '1px solid rgba(56, 189, 248, 0.65)',
-                borderRadius: '6px',
-                textAlign: 'center',
-              }}
-            >
-              {snap.fishing.phase === 'waiting' && (
-                <div style={{ fontSize: '12px', color: '#bae6fd', fontWeight: 700 }}>
-                  🎣 กำลังรอปลากินเบ็ดที่ {snap.fishing.spotName}... (ขยับตัวเพื่อยกเลิก)
-                </div>
-              )}
-              {snap.fishing.phase === 'minigame' && (
-                <>
-                  <div style={{ fontSize: '12px', color: '#fde047', fontWeight: 800, marginBottom: '6px' }}>
-                    🐟 ปลากินเบ็ด! กด [Space] หรือ [R] ในแถบสีเขียว!
-                  </div>
-                  <div
-                    style={{
-                      position: 'relative',
-                      height: '18px',
-                      background: '#0f172a',
-                      border: '1px solid #475569',
-                      borderRadius: '4px',
-                      overflow: 'hidden',
-                    }}
-                  >
-                    <div
-                      style={{
-                        position: 'absolute',
-                        top: 0,
-                        bottom: 0,
-                        left: `${snap.fishing.zoneStart * 100}%`,
-                        width: `${(snap.fishing.zoneEnd - snap.fishing.zoneStart) * 100}%`,
-                        background: 'rgba(34, 197, 94, 0.55)',
-                      }}
-                    />
-                    <div
-                      style={{
-                        position: 'absolute',
-                        top: 0,
-                        bottom: 0,
-                        left: `${snap.fishing.perfectStart * 100}%`,
-                        width: `${(snap.fishing.perfectEnd - snap.fishing.perfectStart) * 100}%`,
-                        background: 'rgba(250, 204, 21, 0.85)',
-                      }}
-                    />
-                    <div
-                      style={{
-                        position: 'absolute',
-                        top: 0,
-                        bottom: 0,
-                        left: `${snap.fishing.cursor * 100}%`,
-                        width: '4px',
-                        transform: 'translateX(-50%)',
-                        background: '#ffffff',
-                        boxShadow: '0 0 8px #fff',
-                      }}
-                    />
-                  </div>
-                </>
-              )}
-              {snap.fishing.phase === 'result' && (
-                <div
-                  style={{
-                    fontSize: '13px',
-                    fontWeight: 800,
-                    color: snap.fishing.lastOutcome === 'miss' ? '#f87171' : '#86efac',
-                  }}
-                >
-                  {snap.fishing.lastOutcome === 'perfect'
-                    ? `★ PERFECT! ตกได้ ${snap.fishing.lastCatchName}`
-                    : snap.fishing.lastOutcome === 'good'
-                      ? `✓ ตกได้ ${snap.fishing.lastCatchName}`
-                      : '✗ ปลาหลุดไป!'}
-                </div>
-              )}
-            </div>
-          )}
-
-          {snap.gathering && (
-            <div style={{ width: '280px', padding: '8px 12px', background: 'rgba(10, 18, 14, 0.88)', border: '1px solid rgba(74, 222, 128, 0.55)', borderRadius: '6px' }}>
-              <div style={{ fontSize: '11px', fontWeight: 700, color: '#86efac', marginBottom: '4px', display: 'flex', justifyContent: 'space-between' }}>
-                <span>กำลังเก็บ {snap.gathering.nodeName}</span>
-                <span>{Math.min(100, Math.round((snap.gathering.elapsed / snap.gathering.duration) * 100))}%</span>
-              </div>
-              <div class="rpg-bar-track" style={{ height: '7px' }}>
-                <div class="rpg-bar-fill-tex rpg-bar-fill-st" style={{ width: `${Math.min(100, (snap.gathering.elapsed / snap.gathering.duration) * 100)}%` }} />
-              </div>
-            </div>
-          )}
-
-          {snap.crafting && (
-            <div style={{ width: '280px', padding: '8px 12px', background: 'rgba(20, 14, 8, 0.88)', border: '1px solid rgba(251, 191, 36, 0.55)', borderRadius: '6px' }}>
-              <div style={{ fontSize: '11px', fontWeight: 700, color: '#fde68a', marginBottom: '4px', display: 'flex', justifyContent: 'space-between' }}>
-                <span>กำลังคราฟ {snap.crafting.recipeName}</span>
-                <span>เหลือ {snap.crafting.remainingCount}/{snap.crafting.totalCount}</span>
-              </div>
-              <div class="rpg-bar-track" style={{ height: '7px' }}>
-                <div class="rpg-bar-fill-tex rpg-bar-fill-xp" style={{ width: `${Math.min(100, (snap.crafting.elapsed / snap.crafting.duration) * 100)}%` }} />
-              </div>
-            </div>
-          )}
-
-          {snap.nearbyPrompt && snap.fishing.phase === 'idle' && !snap.gathering && (
-            <div
-              style={{
-                padding: '5px 14px',
-                background: 'rgba(12, 10, 9, 0.84)',
-                border: '1px solid rgba(229, 196, 122, 0.6)',
-                borderRadius: '5px',
-                fontSize: '11.5px',
-                color: '#f3e3be',
-                textAlign: 'center',
-              }}
-            >
-              <b style={{ color: '#4ade80' }}>{snap.nearbyPrompt.name}</b> · {snap.nearbyPrompt.hint}
-            </div>
-          )}
-        </div>
-      )}
-
-      {!snap.pointerLocked && (
-        <div
-          style={{
-            position: 'fixed',
-            top: '58px',
-            left: '50%',
-            transform: 'translateX(-50%)',
-            padding: '4px 14px',
-            background: 'rgba(12, 10, 9, 0.72)',
-            borderBottom: '1px solid rgba(229, 196, 122, 0.5)',
-            fontSize: '11.5px',
-            color: '#f3e3be',
-            textShadow: '0 1px 3px #000',
-          }}
-        >
-          คลิกที่หน้าจอเพื่อเริ่มเล่น · กด Ctrl หรือ Esc เพื่อปลดเมาส์
-        </div>
-      )}
+      {/* Full-Width Ultra-Slim EXP Bar along bottom edge (Dragon Nest style!) */}
+      <div style={{ position: 'fixed', bottom: 0, left: 0, right: 0, height: '7px', background: 'rgba(6, 10, 18, 0.9)', borderTop: '1px solid rgba(56, 189, 248, 0.3)' }}>
+        <div style={{ width: `${xpPct}%`, height: '100%', background: 'linear-gradient(90deg, #0284c7, #38bdf8, #a78bfa)' }} />
+      </div>
     </div>
   );
 }

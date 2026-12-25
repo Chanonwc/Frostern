@@ -58,6 +58,7 @@ export class SimWorld {
   public simTime = 0;
   public tickCount = 0;
   public kills = 0;
+  public lockedTargetId: number | null = null;
 
   public combo: ComboTracker = { hits: 0, totalDamage: 0, timer: 0, lastSkillName: '' };
   public dummyDps: DummyDpsTracker = { recentDamage: [], dps: 0 };
@@ -270,6 +271,7 @@ export class SimWorld {
       dodgeDirZ,
       swapStance: input.pressed.has('KeyC'),
       cameraYaw: yaw,
+      aimYaw: input.aimYaw ?? null,
     };
   }
 
@@ -292,6 +294,53 @@ export class SimWorld {
         this.processedDeaths.delete(e.id);
       }
     }
+  }
+
+  public cycleLockTarget(): Entity | null {
+    const px = this.player.pos.x;
+    const pz = this.player.pos.z;
+    const maxDistSq = 26 * 26;
+    const candidates = this.entities
+      .filter((e) => {
+        if (e.kind !== 'monster' || e.combat.state === 'dead') return false;
+        const dx = e.pos.x - px;
+        const dz = e.pos.z - pz;
+        return dx * dx + dz * dz <= maxDistSq;
+      })
+      .sort((a, b) => {
+        const da = (a.pos.x - px) ** 2 + (a.pos.z - pz) ** 2;
+        const db = (b.pos.x - px) ** 2 + (b.pos.z - pz) ** 2;
+        return da - db;
+      });
+
+    if (candidates.length === 0) {
+      this.lockedTargetId = null;
+      return null;
+    }
+    if (this.lockedTargetId == null) {
+      this.lockedTargetId = candidates[0].id;
+      return candidates[0];
+    }
+    const idx = candidates.findIndex((c) => c.id === this.lockedTargetId);
+    const next = candidates[(idx + 1) % candidates.length];
+    this.lockedTargetId = next.id;
+    return next;
+  }
+
+  public getLockedTarget(): Entity | null {
+    if (this.lockedTargetId == null) return null;
+    const target = this.entities.find((e) => e.id === this.lockedTargetId);
+    if (!target || target.combat.state === 'dead') {
+      this.lockedTargetId = null;
+      return null;
+    }
+    const dx = target.pos.x - this.player.pos.x;
+    const dz = target.pos.z - this.player.pos.z;
+    if (dx * dx + dz * dz > 32 * 32) {
+      this.lockedTargetId = null;
+      return null;
+    }
+    return target;
   }
 
   public tick(input: InputFrame, dt: number): void {
@@ -319,6 +368,12 @@ export class SimWorld {
         this.player.combat.stateTimer = 0;
       }
     }
+
+    // Tab: lock onto nearest / cycle nearby monster target
+    if (input.pressed.has('Tab')) {
+      this.cycleLockTarget();
+    }
+    const lockedTarget = this.getLockedTarget();
 
     // Use HP Potion from inventory on Digit1
     if (input.pressed.has('Digit1')) {
@@ -365,6 +420,7 @@ export class SimWorld {
       this.dummyDps,
       this.simTime,
       dt,
+      lockedTarget ? lockedTarget.pos : null,
     );
 
     // Process auto-loot + XP immediately on mob deaths

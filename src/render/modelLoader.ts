@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 
-export type PlayerModelKey = 'mixamo' | 'capsule';
+export type PlayerModelKey = 'placeholder';
 
 export const SWORD_MODEL_URL = '/assets/twitter_100_follower_giveaway_sword_model.glb';
 

@@ -4,18 +4,16 @@ import { getTerrainHeight, lerp, lerpAngle } from '../core/math';
 import type { HitShape } from '../data/schemas';
 import type { Entity } from '../sim/types';
 import { SimWorld, TOWN_NPCS } from '../sim/world';
-import { loadMixamoCharacter, type MixamoRigController } from './mixamoCharacter';
+import { PixelVfxSystem } from './anim/swordTrail';
 import { createMobRig, type MobRigController } from './mobRig';
-import { loadNormalizedGlb, SWORD_MODEL_URL, type PlayerModelKey } from './modelLoader';
-import { buildWinterWorld, type WinterWorldController } from './winterWorld';
+import { loadNormalizedGlb, SWORD_MODEL_URL } from './modelLoader';
+import { buildWinterWorld, createMagicCircleTexture, type WinterWorldController } from './winterWorld';
 
 interface EntityView {
   group: THREE.Group;
   body: THREE.Mesh;
   bodyMat: THREE.MeshStandardMaterial;
   placeholderGroup?: THREE.Group;
-  customModelGroup?: THREE.Group;
-  mixamoRig?: MixamoRigController;
   mobRig?: MobRigController;
   mainWeapon?: THREE.Group;
   gsWeapon?: THREE.Group;
@@ -38,6 +36,7 @@ export interface ScreenMobBar {
   hp: number;
   maxHp: number;
   ccState: string | null;
+  locked: boolean;
   x: number;
   y: number;
 }
@@ -60,9 +59,11 @@ export class GameRenderer {
   public readonly scene: THREE.Scene;
   public readonly camera: THREE.PerspectiveCamera;
   public showHitboxes = false;
-  public activePlayerModel: PlayerModelKey = 'mixamo';
-  public loadingModelLabel: string | null = 'กำลังโหลด Mixamo Character...';
-  private playerId: number | null = null;
+  public pixelMode = false;
+  private pixelScale = 2.0;
+  public loadingModelLabel: string | null = null;
+  private magicCircleTex: THREE.CanvasTexture;
+  private lastPlayerPos = { x: 0, y: 0, z: 12 };
 
   private views = new Map<number, EntityView>();
   private gatherNodeMeshes = new Map<string, THREE.Object3D>();
@@ -72,26 +73,29 @@ export class GameRenderer {
   private nextFloatId = 1;
   private shakeIntensity = 0;
   private winterWorld: WinterWorldController | null = null;
+  private pixelVfx: PixelVfxSystem;
+  private lockRing: THREE.Mesh;
 
   private tmpVec = new THREE.Vector3();
 
   constructor(container: HTMLElement) {
     this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    this.renderer.setSize(window.innerWidth, window.innerHeight);
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.domElement.style.width = '100%';
+    this.renderer.domElement.style.height = '100%';
     container.appendChild(this.renderer.domElement);
 
     this.scene = new THREE.Scene();
-    this.camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 260);
+    this.camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 260);
+    this.applyResolution();
 
-    // Cold winter alpine lighting
-    const hemi = new THREE.HemisphereLight('#dce9f7', '#3b4a5e', 1.05);
+    // Bright cozy fantasy daytime lighting (Vorax Online style)
+    const hemi = new THREE.HemisphereLight('#fffdf7', '#b8d4e8', 1.45);
     this.scene.add(hemi);
 
-    const dir = new THREE.DirectionalLight('#fff5e6', 1.35);
-    dir.position.set(32, 48, 26);
+    const dir = new THREE.DirectionalLight('#fff8e6', 1.65);
+    dir.position.set(28, 46, 22);
     dir.castShadow = true;
     dir.shadow.mapSize.set(1024, 1024);
     dir.shadow.camera.left = -48;
@@ -100,7 +104,26 @@ export class GameRenderer {
     dir.shadow.camera.bottom = -48;
     this.scene.add(dir);
 
+    this.magicCircleTex = createMagicCircleTexture('#f5d061', '#fef08a');
     this.winterWorld = buildWinterWorld(this.scene);
+    this.pixelVfx = new PixelVfxSystem(this.scene);
+
+    // 3D Target Lock-On ground ring (visible when locked via [Tab])
+    const lockGeo = new THREE.RingGeometry(0.85, 1.15, 24);
+    lockGeo.rotateX(-Math.PI / 2);
+    this.lockRing = new THREE.Mesh(
+      lockGeo,
+      new THREE.MeshBasicMaterial({
+        color: '#facc15',
+        transparent: true,
+        opacity: 0.9,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+      }),
+    );
+    this.lockRing.visible = false;
+    this.scene.add(this.lockRing);
+
     this.buildTownMarkers();
     window.addEventListener('resize', this.onResize);
   }
@@ -250,10 +273,24 @@ export class GameRenderer {
     let gsWeapon: THREE.Group | undefined;
 
     if (e.kind === 'player') {
-      this.playerId = e.id;
       const placeholderGroup = new THREE.Group();
       placeholderGroup.add(body);
       placeholderGroup.add(visor);
+
+      // Subtle golden ground aura ring under hero (Vorax style!)
+      const auraRing = new THREE.Mesh(
+        new THREE.RingGeometry(0.62, 0.76, 28),
+        new THREE.MeshBasicMaterial({
+          color: '#f5d061',
+          transparent: true,
+          opacity: 0.65,
+          side: THREE.DoubleSide,
+          depthWrite: false,
+        }),
+      );
+      auraRing.rotation.x = -Math.PI / 2;
+      auraRing.position.y = 0.05;
+      placeholderGroup.add(auraRing);
 
       // Main stance: Sword + Shield (loads real 3D sword GLB into mainWeapon!)
       mainWeapon = new THREE.Group();
@@ -295,40 +332,16 @@ export class GameRenderer {
       placeholderGroup.add(gsWeapon);
 
       group.add(placeholderGroup);
-      const customModelGroup = new THREE.Group();
-      customModelGroup.visible = false;
-      group.add(customModelGroup);
-
       this.scene.add(group);
-      const view: EntityView = {
+      return {
         group,
         body,
         bodyMat,
         placeholderGroup,
-        customModelGroup,
         mainWeapon,
         gsWeapon,
         baseColor,
       };
-
-      // Auto-load Mixamo rigged character as default
-      loadMixamoCharacter()
-        .then((rig) => {
-          view.mixamoRig = rig;
-          if (this.activePlayerModel === 'mixamo') {
-            customModelGroup.clear();
-            customModelGroup.add(rig.root);
-            placeholderGroup.visible = false;
-            customModelGroup.visible = true;
-            this.loadingModelLabel = null;
-          }
-        })
-        .catch(() => {
-          this.activePlayerModel = 'capsule';
-          this.loadingModelLabel = null;
-        });
-
-      return view;
     }
 
     this.scene.add(group);
@@ -347,31 +360,6 @@ export class GameRenderer {
     }
 
     return view;
-  }
-
-  public setPlayerModel(key: PlayerModelKey): void {
-    this.activePlayerModel = key;
-    if (this.playerId == null) return;
-    const view = this.views.get(this.playerId);
-    if (!view || !view.placeholderGroup || !view.customModelGroup) return;
-
-    if (key === 'capsule') {
-      this.loadingModelLabel = null;
-      view.placeholderGroup.visible = true;
-      view.customModelGroup.visible = false;
-      return;
-    }
-
-    if (key === 'mixamo') {
-      if (view.mixamoRig) {
-        this.loadingModelLabel = null;
-        view.customModelGroup.clear();
-        view.customModelGroup.add(view.mixamoRig.root);
-        view.placeholderGroup.visible = false;
-        view.customModelGroup.visible = true;
-      }
-      return;
-    }
   }
 
   private createShapeMesh(shape: HitShape, color: string, opacity: number): { mesh: THREE.Mesh; mat: THREE.MeshBasicMaterial } {
@@ -412,7 +400,20 @@ export class GameRenderer {
 
   public consumeEvents(events: GameEvent[]): void {
     for (const ev of events) {
-      if (ev.type === 'hitbox_flash') {
+      if (ev.type === 'level_up') {
+        const mat = new THREE.MeshBasicMaterial({
+          map: this.magicCircleTex,
+          transparent: true,
+          opacity: 0.95,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending,
+        });
+        const mesh = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 5.6), mat);
+        mesh.rotation.x = -Math.PI / 2;
+        mesh.position.set(this.lastPlayerPos.x, this.lastPlayerPos.y + 0.12, this.lastPlayerPos.z);
+        this.scene.add(mesh);
+        this.floorEffects.push({ mesh, mat, life: 1.8, maxLife: 1.8, isTelegraph: false });
+      } else if (ev.type === 'hitbox_flash') {
         const dur = this.showHitboxes ? Math.max(ev.duration, 0.45) : ev.duration;
         const { mesh, mat } = this.createShapeMesh(ev.shape, ev.color, this.showHitboxes ? 0.42 : 0.28);
         mesh.position.set(ev.pos.x, ev.pos.y + 0.08, ev.pos.z);
@@ -434,6 +435,13 @@ export class GameRenderer {
         const isCrit = ev.tags.includes('crit');
         const isGuard = ev.tags.includes('guarded');
         const isMiss = ev.tags.includes('miss');
+        if (!isMiss) {
+          this.pixelVfx.spawnHitSparks(
+            ev.pos,
+            isCrit ? '#fb923c' : isGuard ? '#7dd3fc' : '#e0f2fe',
+            isCrit ? 10 : 6,
+          );
+        }
         const subParts: string[] = [];
         if (ev.tags.includes('back')) subParts.push('BACK');
         if (ev.tags.includes('down')) subParts.push('DOWN');
@@ -530,8 +538,10 @@ export class GameRenderer {
     cameraYaw: number,
     cameraPitch: number,
     dtReal: number,
+    cameraDist = 11.5,
   ): ScreenMobBar[] {
     this.ensureLifeSkillProps(world);
+    this.lastPlayerPos = { x: world.player.pos.x, y: world.player.pos.y, z: world.player.pos.z };
     for (const [nodeId, mesh] of this.gatherNodeMeshes) {
       const rt = world.life.nodes[nodeId];
       mesh.visible = rt ? rt.available : true;
@@ -564,12 +574,7 @@ export class GameRenderer {
         view.gsWeapon.visible = e.combat.stance === 'secondary';
       }
 
-      if (view.mixamoRig && this.activePlayerModel === 'mixamo' && view.customModelGroup?.visible) {
-        view.group.rotation.x = 0;
-        view.group.rotation.z = 0;
-        view.group.scale.set(1, 1, 1);
-        view.mixamoRig.update(dtReal, e.combat.pose, e.combat.state === 'sprint');
-      } else if (view.mobRig) {
+      if (view.mobRig) {
         view.group.rotation.x = e.combat.pose === 'knockdown' ? -Math.PI * 0.48 : 0;
         view.group.rotation.z = 0;
         view.group.scale.set(1, 1, 1);
@@ -612,19 +617,19 @@ export class GameRenderer {
       }
     }
 
-    // Update third-person camera
+    // Update Ragnarok-style angled rotating camera
     const px = lerp(world.player.prevPos.x, world.player.pos.x, alpha);
     const py = lerp(world.player.prevPos.y, world.player.pos.y, alpha);
     const pz = lerp(world.player.prevPos.z, world.player.pos.z, alpha);
 
-    const camDist = 7.6;
+    const camDist = cameraDist;
     const horiz = Math.cos(cameraPitch) * camDist;
     const vert = Math.sin(cameraPitch) * camDist;
 
     let cx = px + Math.sin(cameraYaw) * horiz;
     let cz = pz + Math.cos(cameraYaw) * horiz;
-    let cy = py + 1.85 + vert;
-    const minGroundY = getTerrainHeight(cx, cz) + 0.65;
+    let cy = py + 1.2 + vert;
+    const minGroundY = getTerrainHeight(cx, cz) + 0.85;
     if (cy < minGroundY) cy = minGroundY;
 
     if (this.shakeIntensity > 0.001) {
@@ -634,10 +639,26 @@ export class GameRenderer {
     }
 
     this.camera.position.set(cx, cy, cz);
-    this.camera.lookAt(px, py + 1.45, pz);
+    this.camera.lookAt(px, py + 0.85, pz);
 
-    // Update falling snow particles
+    // Update 3D Target Lock-On ring under locked monster
+    const locked = world.getLockedTarget();
+    if (locked) {
+      const lx = lerp(locked.prevPos.x, locked.pos.x, alpha);
+      const ly = lerp(locked.prevPos.y, locked.pos.y, alpha);
+      const lz = lerp(locked.prevPos.z, locked.pos.z, alpha);
+      this.lockRing.visible = true;
+      this.lockRing.position.set(lx, ly + 0.09, lz);
+      const pulse = 1 + Math.sin(performance.now() * 0.008) * 0.08;
+      this.lockRing.scale.setScalar(Math.max(0.85, locked.radius * 1.45) * pulse);
+      this.lockRing.rotation.y += dtReal * 2.2;
+    } else {
+      this.lockRing.visible = false;
+    }
+
+    // Update falling snow particles & pixel combat VFX
     this.winterWorld?.update(dtReal, { x: px, y: py, z: pz });
+    this.pixelVfx.update(dtReal);
 
     this.renderer.render(this.scene, this.camera);
 
@@ -683,12 +704,32 @@ export class GameRenderer {
         hp: e.stats.hp,
         maxHp: e.stats.maxHp,
         ccState: cc,
+        locked: e.id === world.lockedTargetId,
         x: sx,
         y: sy,
       });
     }
 
     return bars;
+  }
+
+  public togglePixelMode(): boolean {
+    this.pixelMode = !this.pixelMode;
+    this.renderer.domElement.classList.toggle('pixel-art', this.pixelMode);
+    this.applyResolution();
+    return this.pixelMode;
+  }
+
+  private applyResolution(): void {
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    if (this.pixelMode) {
+      this.renderer.setPixelRatio(1);
+      this.renderer.setSize(Math.max(320, Math.round(w / this.pixelScale)), Math.max(180, Math.round(h / this.pixelScale)), false);
+    } else {
+      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      this.renderer.setSize(w, h, false);
+    }
   }
 
   public getDrawCalls(): number {
@@ -698,6 +739,6 @@ export class GameRenderer {
   private onResize = (): void => {
     this.camera.aspect = window.innerWidth / window.innerHeight;
     this.camera.updateProjectionMatrix();
-    this.renderer.setSize(window.innerWidth, window.innerHeight);
+    this.applyResolution();
   };
 }

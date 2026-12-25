@@ -3,7 +3,7 @@ import { render } from 'preact';
 import { InputManager } from './core/input';
 import { GameLoop } from './core/loop';
 import { getTerrainHeight } from './core/math';
-import { GameRenderer } from './render/renderer';
+import { GameRenderer2D, type HeroGender } from './render2d/renderer2d';
 import { clearLocalStorageSave, loadFromLocalStorage, saveToLocalStorage } from './save/save';
 import { attemptEnhance, repairGear, type EnhanceOutcome } from './sim/systems/enhancement';
 import {
@@ -34,7 +34,17 @@ const world = new SimWorld(1337, true);
 loadFromLocalStorage(world);
 
 const input = new InputManager(canvasRoot);
-const renderer = new GameRenderer(canvasRoot);
+const renderer = new GameRenderer2D(canvasRoot);
+const savedGender = localStorage.getItem('frostern_hero_gender');
+if (savedGender === 'male' || savedGender === 'female') {
+  renderer.heroGender = savedGender;
+}
+
+function toggleHeroGender(): void {
+  const next: HeroGender = renderer.heroGender === 'female' ? 'male' : 'female';
+  renderer.heroGender = next;
+  localStorage.setItem('frostern_hero_gender', next);
+}
 
 let showControls = true;
 let activeModal: ActiveModal = 'none';
@@ -74,10 +84,8 @@ window.addEventListener('keydown', (e) => {
     setModal(activeModal === 'life' ? 'none' : 'life');
   } else if (e.code === 'Escape' && activeModal !== 'none') {
     setModal('none');
-  } else if (e.code === 'Digit5') {
-    renderer.setPlayerModel('mixamo');
-  } else if (e.code === 'Digit6') {
-    renderer.setPlayerModel('capsule');
+  } else if (e.code === 'KeyP') {
+    renderer.togglePixelMode();
   }
 });
 
@@ -252,7 +260,7 @@ const loop = new GameLoop(
       if (lootToasts[i].life <= 0) lootToasts.splice(i, 1);
     }
 
-    const mobBars = renderer.render(world, alpha, input.cameraYaw, input.cameraPitch, dtReal);
+    const mobBars = renderer.render(world, alpha, input.cameraYaw, input.cameraPitch, dtReal, input.cameraDist);
 
     const p = world.player;
     const skillIds = DISPLAY_SKILL_IDS[p.combat.stance];
@@ -318,6 +326,10 @@ const loop = new GameLoop(
       gathering: world.life.gathering,
       crafting: world.life.crafting,
       fishing: world.life.fishing,
+      lockedTarget: (() => {
+        const lt = world.getLockedTarget();
+        return lt ? { name: lt.name, level: lt.level, hp: lt.stats.hp, maxHp: lt.stats.maxHp, tier: lt.tier } : null;
+      })(),
       hp: p.stats.hp,
       maxHp: p.stats.maxHp,
       sp: p.stats.sp,
@@ -339,8 +351,8 @@ const loop = new GameLoop(
       pointerLocked: input.pointerLocked,
       showHitboxes: renderer.showHitboxes,
       showControls,
-      activeModel: renderer.activePlayerModel,
-      loadingModelLabel: renderer.loadingModelLabel,
+      activeModel: renderer.heroGender,
+      loadingModelLabel: null,
       cameraYaw: input.cameraYaw,
       minimapBlips,
       lootToasts: [...lootToasts],
@@ -351,15 +363,28 @@ const loop = new GameLoop(
 
     render(
       <>
-        <Hud snap={snap} />
+        <Hud snap={snap} onToggleGender={toggleHeroGender} onOpenModal={setModal} />
         <Modals
           active={activeModal}
           inv={world.inventory}
           life={world.life}
           nearCookStation={isNearCookingStation(p.pos, world.data.life)}
           data={world.data}
-          ap={p.stats.ap}
-          dp={p.stats.dp}
+          stats={{
+            level: p.level,
+            stance: p.combat.stance,
+            hp: p.stats.hp,
+            maxHp: p.stats.maxHp,
+            sp: p.stats.sp,
+            maxSp: p.stats.maxSp,
+            ap: p.stats.ap,
+            dp: p.stats.dp,
+            accuracy: p.stats.accuracy,
+            evasion: p.stats.evasion,
+            critRate: p.stats.critRate,
+            energy: world.life.energy,
+            maxEnergy: world.life.maxEnergy,
+          }}
           selectedEnhanceUid={selectedEnhanceUid}
           lastEnhanceOutcome={lastEnhanceOutcome}
           statusMsg={statusMsg}

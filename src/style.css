@@ -32,6 +32,11 @@ html, body {
   inset: 0;
 }
 
+#canvas-root canvas.pixel-art {
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
 #hud-root {
   position: fixed;
   inset: 0;

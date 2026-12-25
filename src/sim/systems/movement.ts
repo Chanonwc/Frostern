@@ -123,7 +123,11 @@ export function tickEntityStatesAndMovement(
     e.pos.y += e.vel.y * dt;
 
     const groundY = getTerrainHeight(e.pos.x, e.pos.z);
-    if (e.pos.y <= groundY) {
+    if (e.grounded && e.vel.y <= 0) {
+      // Snap firmly to terrain slope when walking downhill so character never floats!
+      e.pos.y = groundY;
+      e.vel.y = 0;
+    } else if (e.pos.y <= groundY) {
       e.pos.y = groundY;
       e.vel.y = 0;
       e.grounded = true;

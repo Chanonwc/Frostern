@@ -114,4 +114,5 @@ export interface PlayerIntent {
   dodgeDirZ: number;
   swapStance: boolean;
   cameraYaw: number;
+  aimYaw?: number | null;
 }

@@ -129,4 +129,33 @@ describe('BDO Combat scenarios', () => {
     expect(world.combo.hits).toBeGreaterThanOrEqual(40);
     expect(world.combo.totalDamage).toBeGreaterThan(5000);
   });
+
+  it('locks onto nearest monster with Tab, cycles targets, and auto-faces locked target on attack', () => {
+    const world = new SimWorld(77, false);
+    const m1 = world.spawnMonster('test_mob_lv5', 4, 0); // +X (right of player)
+    const m2 = world.spawnMonster('test_mob_lv5', 0, 8); // +Z (behind player)
+
+    // Press Tab -> locks nearest (m1)
+    world.tick(makeInput(['Tab']), DT);
+    expect(world.lockedTargetId).toBe(m1.id);
+
+    // Attack with cameraYaw = 0 (facing -Z), should auto-turn toward m1 (+X -> facing ~ +PI/2)
+    world.tick(makeInput(['LMB']), DT);
+    expect(Math.abs(world.player.facing - Math.PI / 2)).toBeLessThan(0.15);
+
+    // Press Tab again -> cycles to m2
+    world.tick(makeInput(['Tab']), DT);
+    expect(world.lockedTargetId).toBe(m2.id);
+  });
+
+  it('keeps player grounded on terrain slopes without floating when walking downhill', () => {
+    const world = new SimWorld(88, false);
+    // Walk across undulating terrain for 120 ticks
+    for (let i = 0; i < 120; i++) {
+      world.tick(makeInput([], ['KeyW']), DT);
+      expect(world.player.grounded).toBe(true);
+      // Player Y must stay firmly on terrain (no floating gap!)
+      expect(Math.abs(world.player.pos.y - world.player.prevPos.y)).toBeLessThan(0.2);
+    }
+  });
 });
